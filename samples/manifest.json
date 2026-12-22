@@ -1,0 +1,17 @@
+{
+  "baseURL": "https://kubohiroya.github.io/turbowarp-structured-data-visualizer/",
+  "extension": {
+    "id": "kubohiroyastructureddatavisualizer",
+    "bundle": "dist/structured-data-visualizer.js",
+    "unsandboxed": false
+  },
+  "samples": [
+    {
+      "name": "array-bars",
+      "title": "Compare four values",
+      "expected": {
+        "bars": "▂▆▄█"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "extensionName": "構造化データの可視化",
+  "blocks": {
+    "arrayBars": {
+      "text": "配列 [VALUES] の棒グラフ",
+      "description": "最大値を8段階の最上段に置き、0は中点で表します。変数に入れると ▂▆▄█ と表示されます。"
+    },
+    "arraySvg": {
+      "text": "配列 [VALUES] の棒グラフのSVG",
+      "description": "0始まりの添字と値を各棒のタイトルに含めたSVG文字列を返します。表示にはSVGに対応した機能を使います。"
+    }
+  }
+}

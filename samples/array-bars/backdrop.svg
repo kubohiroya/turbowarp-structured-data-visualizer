@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+ <rect width="480" height="360" fill="#f3f7fb"/>
+ <g font-family="sans-serif" fill="#14355d">
+  <text x="32" y="62" font-size="25">Compare four values</text>
+  <text x="32" y="108" font-size="21">[2, 6, 4, 8]</text>
+  <text x="32" y="143" font-size="17">Click the green flag to draw the bars.</text>
+  <text x="32" y="251" font-size="16">Which index holds the maximum value?</text>
+  <text x="32" y="284" font-size="16">Change a value and run again.</text>
+ </g>
+</svg>

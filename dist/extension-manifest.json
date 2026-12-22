@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "kubohiroyastructureddatavisualizer",
+  "blocks": [
+    {
+      "opcode": "arrayBars",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "VALUES",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "arraySvg",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "VALUES",
+          "type": "STRING"
+        }
+      ]
+    }
+  ],
+  "menus": []
+}
