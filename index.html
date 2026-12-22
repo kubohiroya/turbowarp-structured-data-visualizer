@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>データ構造の描画比較</title>
+<style>
+body{margin:2em auto;padding:0 2vw;max-width:1000px;font:16px system-ui;color:#123}
+button,select{padding:.4em;margin:.3em}#chart{overflow:auto;max-height:65vh;border:1px solid #bcd}
+#chart line,#chart path{stroke:#47647b;fill:none;marker-end:url(#tip)}
+#chart marker path{fill:#47647b;marker-end:none}
+#chart rect{stroke:#376995;fill:#eaf5ff}
+#chart .active rect,#chart rect.active,#chart tr.active{fill:#ffc46b!important;background:#ffc46b;stroke:#7f3800!important;stroke-width:3}
+td,th{border-bottom:1px solid #def;padding:.4em}
+textarea{width:100%;min-height:8em}
+</style>
+<h1>同じデータを描き比べる</h1>
+<label>構造<select id="view"><option value="tree">二分木</option><option value="graph">有向閉路あり</option><option value="array">配列</option><option value="table">表</option></select></label>
+<label>配置<select id="mode"><option value="d3">D3</option><option value="viz">Graphviz</option><option value="mermaid">Mermaid</option></select></label>
+<label>要素数<select id="size"><option>10</option><option>100</option><option>500</option></select></label>
+<button id="next">次を強調</button><button id="edit">末尾を削除・復元</button><button id="stop">中止</button>
+<p id="status" role="status"></p>
+<div id="chart" aria-label="構造図" tabindex="0"></div>
+<details><summary>要素一覧と接続先</summary><div id="legend"></div></details>
+<details id="export"><summary>Mermaid コードと対応表</summary><textarea readonly aria-label="Markdown"></textarea></details>
+<script type="module" src="./app.js"></script>
+</html>

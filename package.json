@@ -1,0 +1,22 @@
+{
+  "name": "@kubohiroya/turbowarp-structured-data-visualizer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "start": "node server.js",
+    "test": "node --test graph.test.js",
+    "smoke": "node browser-test.js && node bench.js --smoke",
+    "bench": "npm run build && node bench.js"
+  },
+  "dependencies": {
+    "d3-hierarchy": "3.1.2",
+    "d3-selection": "3.0.0",
+    "@viz-js/viz": "3.32.0",
+    "mermaid": "11.12.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1"
+  }
+}
