@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>構造化データの可視化</title>
+<style>
+:root{color-scheme: light dark}
+main{max-width:50rem;margin:2rem auto;padding:0 1rem;font:1rem/1.65 system-ui}
+article{border:1px solid;border-radius:.6rem;margin:1.5rem 0;padding:1.2rem;scroll-margin-top:5rem}
+code{overflow-wrap:anywhere}a:focus-visible{outline:3px solid currentColor}
+</style>
+<script type="module" src="https://kubohiroya.github.io/turbowarp-plus-site-header/dist/auto.js"></script>
+</head><body><main>
+<nav><a href="../">English</a></nav>
+<h1>構造化データの可視化</h1><p>0以上の有限の数を1〜64個並べたJSON配列を使います。4096 UTF-16コード単位を超える入力や形式が違う入力では空文字列を返します。</p>
+<p><a href="https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-structured-data-visualizer%2Fsamples%2Farray-bars.sb3">TurboWarpで実行</a> · <a href="https://kubohiroya.github.io/turbowarp-structured-data-visualizer/samples/array-bars.sb3">SB3</a></p>
+<section id="extension-block-reference"><h2>ブロック一覧</h2>
+<nav aria-label="ブロック目次"><a href="#block-arrayBars">文字の棒グラフ</a> · <a href="#block-arraySvg">SVGの棒グラフ</a></nav>
+<article id="block-arrayBars" class="block-reference-entry">
+<h3>配列 [VALUES] の棒グラフ</h3><p><code>arrayBars</code> · REPORTER</p>
+<p><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>最大値を8段階の最上段に置き、0は中点で表します。変数に入れると ▂▆▄█ と表示されます。</p></article>
+<article id="block-arraySvg" class="block-reference-entry">
+<h3>配列 [VALUES] の棒グラフのSVG</h3><p><code>arraySvg</code> · REPORTER</p>
+<p><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>0始まりの添字と値を各棒のタイトルに含めたSVG文字列を返します。表示にはSVGに対応した機能を使います。</p></article>
+</section></main></body></html>

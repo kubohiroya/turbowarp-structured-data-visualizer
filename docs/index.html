@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structured data visualizer</title>
+<style>
+:root{color-scheme: light dark}
+main{max-width:50rem;margin:2rem auto;padding:0 1rem;font:1rem/1.65 system-ui}
+article{border:1px solid;border-radius:.6rem;margin:1.5rem 0;padding:1.2rem;scroll-margin-top:5rem}
+code{overflow-wrap:anywhere}a:focus-visible{outline:3px solid currentColor}
+</style>
+<script type="module" src="https://kubohiroya.github.io/turbowarp-plus-site-header/dist/auto.js"></script>
+</head><body><main>
+<nav><a href="ja/">日本語</a></nav>
+<h1>Structured data visualizer</h1><p>Use 1–64 non-negative finite numbers in a JSON array. Invalid input and strings over 4096 UTF-16 code units return an empty string.</p>
+<p><a href="https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-structured-data-visualizer%2Fsamples%2Farray-bars.sb3">Run in TurboWarp</a> · <a href="https://kubohiroya.github.io/turbowarp-structured-data-visualizer/samples/array-bars.sb3">SB3</a></p>
+<section id="extension-block-reference"><h2>Block reference</h2>
+<nav aria-label="Block contents"><a href="#block-arrayBars">Text bars</a> · <a href="#block-arraySvg">SVG bars</a></nav>
+<article id="block-arrayBars" class="block-reference-entry">
+<h3>bars for array [VALUES]</h3><p><code>arrayBars</code> · REPORTER</p>
+<p><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>Returns ▂▆▄█ for the default input. Each bar scales to the maximum. Zero is a dot. Assign the result to a variable to display it.</p></article>
+<article id="block-arraySvg" class="block-reference-entry">
+<h3>SVG bars for array [VALUES]</h3><p><code>arraySvg</code> · REPORTER</p>
+<p><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>Returns SVG text. Each rectangle has a title with its zero-based index and value. Use a separate SVG viewer to display it.</p></article>
+</section></main></body></html>

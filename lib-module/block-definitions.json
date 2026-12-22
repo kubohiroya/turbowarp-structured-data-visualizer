@@ -1,0 +1,29 @@
+{
+    "extensionName": "TurboWarp-Structured-Data-Visualizer",
+    "blocks": [
+        {
+            "opcode": "arrayBars",
+            "blockType": "REPORTER",
+            "text": "bars for array [VALUES]",
+            "description": "Returns a row of Unicode bars scaled to the largest array element.",
+            "arguments": {
+                "VALUES": {
+                    "type": "STRING",
+                    "defaultValue": "[2,6,4,8]"
+                }
+            }
+        },
+        {
+            "opcode": "arraySvg",
+            "blockType": "REPORTER",
+            "text": "SVG bars for array [VALUES]",
+            "description": "Returns self-contained SVG text with each bar labelled by index and value.",
+            "arguments": {
+                "VALUES": {
+                    "type": "STRING",
+                    "defaultValue": "[2,6,4,8]"
+                }
+            }
+        }
+    ]
+}
