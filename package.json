@@ -54,6 +54,10 @@
   "packageManager": "pnpm@11.28.8",
   "exports": {
     "./*": "./*",
+    "./playback": {
+      "types": "./lib-module/playback.d.ts",
+      "default": "./lib-module/playback.js"
+    },
     "./bundle-module": {
       "types": "./lib-module/bundle-module.d.ts",
       "import": "./lib-module/bundle-module.js"

@@ -7,6 +7,6 @@
     "types": [],
     "noEmit": false
   },
-  "include": ["src/bundle-module.ts"],
+  "include": ["src/bundle-module.ts", "src/playback.ts"],
   "exclude": ["tests", "scripts", "node_modules"]
 }
