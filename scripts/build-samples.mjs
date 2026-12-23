@@ -11,6 +11,9 @@ import {crc32} from 'node:zlib';
 const root = new URL('../', import.meta.url);
 export const manifest = JSON.parse(await readFile(new URL('samples/manifest.json', root), 'utf8'));
 
+// Scratch's own block categories; any other prefix belongs to an extension.
+const BUILTIN = /^(?:motion|looks|sound|event|control|sensing|operator|data|procedures|argument|pen|music)_/;
+
 // ZIP STORE with fixed timestamps keeps committed SB3s reproducible without dependencies.
 function zip(entries) {
   const local = [];
@@ -77,6 +80,15 @@ export async function buildSamples({check = false} = {}) {
   const menuOpcodes = new Set(definitions.blocks.flatMap(block =>
     Object.values(block.arguments ?? {}).filter(arg => arg.menu).map(arg => `${extension.id}_menu_${arg.menu}`)
   ));
+  // Other extensions a sample may use. Only the TurboWarp gallery is allowed: TurboWarp trusts it,
+  // so a sample never asks the reader to approve an unknown unsandboxed script.
+  const dependencies = new Map((manifest.dependencies ?? []).map(dependency => {
+    assert.match(dependency.id, /^[a-zA-Z0-9]+$/);
+    assert.ok(dependency.id !== extension.id, 'A dependency must not reuse the extension ID');
+    assert.ok(dependency.url.startsWith('https://extensions.turbowarp.org/'), `Dependency ${dependency.id} must come from the TurboWarp gallery`);
+    assert.ok(Array.isArray(dependency.opcodes) && dependency.opcodes.length > 0, `Declare the opcodes used from ${dependency.id}`);
+    return [dependency.id, dependency];
+  }));
   const names = new Set();
   assert.ok(samples.length > 0, 'Provide at least one sample');
   for (const sample of samples) {
@@ -87,6 +99,8 @@ export async function buildSamples({check = false} = {}) {
     const project = JSON.parse(await readFile(new URL('project.json', source), 'utf8'));
     assert.equal(project.targets.filter(target => target.isStage).length, 1);
     assert.equal(project.targets[0].isStage, true);
+    const used = sample.dependencies ?? [];
+    for (const id of used) assert.ok(dependencies.has(id), `Unknown dependency ${id} in ${sample.name}`);
     const entries = new Map();
     let extensionBlocks = 0;
     for (const target of project.targets) {
@@ -95,6 +109,13 @@ export async function buildSamples({check = false} = {}) {
         if (block.opcode.startsWith(`${extension.id}_`)) {
           assert.ok(opcodes.has(block.opcode) || menuOpcodes.has(block.opcode), `Unknown extension opcode: ${block.opcode}`);
           if (opcodes.has(block.opcode)) extensionBlocks++;
+        }
+        const owner = used.find(id => block.opcode.startsWith(`${id}_`));
+        if (owner) {
+          assert.ok(dependencies.get(owner).opcodes.includes(block.opcode.slice(owner.length + 1)), `Undeclared ${owner} opcode: ${block.opcode}`);
+        } else {
+          assert.ok(!/^[a-zA-Z0-9]+_/.test(block.opcode) || block.opcode.startsWith(`${extension.id}_`) || BUILTIN.test(block.opcode),
+            `Block ${block.opcode} needs an extension that ${sample.name} does not declare`);
         }
         for (const reference of [block.next, block.parent]) {
           assert.ok(reference === null || Object.hasOwn(blocks, reference), `Broken block reference in ${id}`);
@@ -114,13 +135,13 @@ export async function buildSamples({check = false} = {}) {
       }
     }
     assert.ok(extensionBlocks > 0, 'Each sample must use this extension');
-    project.extensions = [extension.id];
+    project.extensions = [extension.id, ...used];
     // TurboWarp offers the unsandboxed consent checkbox for embedded data URLs.
     // Arbitrary HTTPS extension URLs from projects are always loaded sandboxed.
     const extensionURL = extension.unsandboxed
       ? `data:application/javascript;base64,${Buffer.from(withSecurityMetadata(bundle, extension)).toString('base64')}`
       : new URL(extension.bundle, base).href;
-    project.extensionURLs = {[extension.id]: extensionURL};
+    project.extensionURLs = {[extension.id]: extensionURL, ...Object.fromEntries(used.map(id => [id, dependencies.get(id).url]))};
     entries.set('project.json', Buffer.from(`${JSON.stringify(project)}\n`));
     const output = new URL(`samples/${sample.name}.sb3`, root);
     const archive = zip(entries);

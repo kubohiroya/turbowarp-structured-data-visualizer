@@ -12,6 +12,10 @@ Render JSON data as d3-based SVG charts, text sparklines, JSON outlines and summ
 
 The hosted links require a Pages deployment. After loading the sandboxed extension, click the green flag. The Bars monitor shows `▂▆▄█` for `[2,6,4,8]`. [Editable project and rebuild instructions](samples/README.md).
 
+[Open Chart gallery in TurboWarp Editor](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-structured-data-visualizer%2Fsamples%2Fchart-gallery.sb3) · [Download the SB3](https://kubohiroya.github.io/turbowarp-structured-data-visualizer/samples/chart-gallery.sb3)
+
+Click the green flag, then click the chart to step through all twelve chart types. The sample draws the chart SVG onto a sprite with the [Skins](https://extensions.turbowarp.org/Lily/Skins) extension from the TurboWarp gallery, which TurboWarp loads without a prompt. The Trend and Mean monitors show the sparkline and statistic blocks.
+
 ## What it does
 
 Connect the JSON reporter from Structured Data to any input, or type JSON directly. The chart reporters return self-contained SVG text for a consumer that displays SVG; the image URI reporter wraps it as a `data:` URI for blocks that load images from a URL. The text reporters return Unicode that a variable monitor can show. The extension leaves the stage and the original data unchanged.

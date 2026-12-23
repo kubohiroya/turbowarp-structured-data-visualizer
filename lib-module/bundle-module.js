@@ -1,4 +1,4 @@
-import { C as parseJson, S as svgDataUri, _ as STATISTICS, b as statistic, g as tryRender, s as isChartType, v as outline, y as sparkline } from "./chunks/viz-glZfFbcY.js";
+import { C as parseJson, S as svgDataUri, _ as STATISTICS, b as statistic, g as tryRender, s as isChartType, v as outline, y as sparkline } from "./chunks/viz-DQ-kzGVP.js";
 // src/config.ts
 var extensionConfig = Object.freeze({
 	id: "kubohiroyastructureddatavisualizer",

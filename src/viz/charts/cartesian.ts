@@ -206,10 +206,12 @@ export function scatterChart(input: Json, options: ChartOptions): string {
   const fmt = valueFormat(options);
   const xd = extent(points, (p) => p.x) as [number, number];
   const yd = extent(points, (p) => p.y) as [number, number];
-  const x = scaleLinear().domain(xd[0] === xd[1] ? [xd[0] - 1, xd[1] + 1] : xd).nice().range([0, f.width]);
-  const y = scaleLinear().domain(valueDomain(options, yd[0], yd[1], false)).range([f.height, 0]).clamp(true);
   const sizes = points.map((p) => p.size).filter((s): s is number => s !== undefined && Number.isFinite(s));
   const r = scaleSqrt().domain([0, max(sizes) ?? 1]).range([Math.max(1, options.radius / 2), Math.max(2, options.radius * 4)]);
+  // Inset the ranges by the largest radius so points at the extremes stay inside the plot.
+  const inset = Math.min(f.width / 4, f.height / 4, sizes.length ? r.range()[1]! : options.radius) + 1;
+  const x = scaleLinear().domain(xd[0] === xd[1] ? [xd[0] - 1, xd[1] + 1] : xd).nice().range([inset, f.width - inset]);
+  const y = scaleLinear().domain(valueDomain(options, yd[0], yd[1], false)).range([f.height - inset, inset]).clamp(true);
   const dots = points.map((p, i) => {
     const color = p.group ? colors[groups.filter((g) => g !== '').indexOf(p.group) % colors.length]! : options.color ?? colors[0]!;
     return el('circle', {cx: x(p.x), cy: y(p.y), r: p.size === undefined || !Number.isFinite(p.size) ? options.radius : r(Math.max(0, p.size)),

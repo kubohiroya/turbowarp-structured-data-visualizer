@@ -5,6 +5,7 @@ import settings from '../src/extension-config.json';
 import definitions from '../src/block-definitions.json';
 import manifest from '../samples/manifest.json';
 import sample from '../samples/array-bars/project.json';
+import gallery from '../samples/chart-gallery/project.json';
 import {CHART_TYPES, STATISTICS} from '../src/viz/index.js';
 
 function host(language = 'en'): ScratchApi {
@@ -106,5 +107,25 @@ describe('sandboxed chart reporters', () => {
     const svg = extension.chartSvg({TYPE: 'bar', DATA: '[1,2]'});
     const uri = extension.svgDataUri({SVG: svg});
     expect(Buffer.from(uri.slice('data:image/svg+xml;base64,'.length), 'base64').toString('utf8')).toBe(svg);
+  });
+
+  it('draws every chart in the chart-gallery sample the way its scripts do', () => {
+    const expected = manifest.samples.find((s) => s.name === 'chart-gallery')!.expected as {trend: string; mean: number; types: string[]};
+    const lists = gallery.targets[0]!.lists as Record<string, [string, string[]]>;
+    const [, types] = lists['ltypes']!;
+    const [, datasets] = lists['ldata']!;
+    expect(types).toEqual(expected.types);
+    expect(types).toEqual(CHART_TYPES);
+    const blocks = gallery.targets[1]!.blocks as Record<string, {opcode: string; inputs: Record<string, [number, [number, string] | string]>}>;
+    const prefix = (blocks['opts']!.inputs['STRING1']![1] as [number, string])[1];
+    const suffix = (blocks['opts2']!.inputs['STRING2']![1] as [number, string])[1];
+    types.forEach((TYPE, i) => {
+      const svg = extension.chartSvgWithOptions({TYPE, DATA: datasets[i], OPTIONS: prefix + TYPE + suffix});
+      expect(svg, TYPE).toMatch(/^<svg [^>]*viewBox="0 0 440 260"/u);
+      expect(svg).toContain(`<title>${TYPE}</title>`);
+    });
+    const spark = blocks['spark']!.inputs['VALUES']![1] as [number, string];
+    expect(extension.sparkline({VALUES: spark[1]})).toBe(expected.trend);
+    expect(extension.arrayStatistic({STAT: 'mean', VALUES: spark[1]})).toBe(expected.mean);
   });
 });

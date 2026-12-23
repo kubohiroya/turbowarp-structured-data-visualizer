@@ -12,6 +12,10 @@ JSONデータを、d3によるSVGグラフ、文字のスパークライン、JS
 
 上のリンクはGitHub Pagesへの反映後に利用できます。緑の旗を押すと、配列 `[2,6,4,8]` に対応する `▂▆▄█` が変数 Bars に表示されます。[編集用のソースと再生成方法](samples/README.md)も用意しています。
 
+[グラフ集を TurboWarp Editor で開く](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-structured-data-visualizer%2Fsamples%2Fchart-gallery.sb3) · [SB3をダウンロード](https://kubohiroya.github.io/turbowarp-structured-data-visualizer/samples/chart-gallery.sb3)
+
+緑の旗を押したあと、グラフをクリックするたびに12種類のグラフが順に切り替わります。グラフのSVGは、TurboWarpギャラリーの[Skins](https://extensions.turbowarp.org/Lily/Skins)拡張でスプライトの見た目にして表示します（ギャラリーの拡張は確認なしで読み込まれます）。変数 Trend と Mean にはスパークラインと平均値が表示されます。
+
 ## ブロック
 
 - [配列 [VALUES] の棒グラフ](https://kubohiroya.github.io/turbowarp-structured-data-visualizer/ja/#block-arrayBars) は各値を最大値に対する高さで表します。0は中点で示します。

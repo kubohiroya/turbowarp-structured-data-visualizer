@@ -4339,10 +4339,11 @@ function scatterChart(input, options) {
 	const fmt = valueFormat(options);
 	const xd = extent(points, (p) => p.x);
 	const yd = extent(points, (p) => p.y);
-	const x = linear().domain(xd[0] === xd[1] ? [xd[0] - 1, xd[1] + 1] : xd).nice().range([0, f.width]);
-	const y = linear().domain(valueDomain(options, yd[0], yd[1], false)).range([f.height, 0]).clamp(true);
 	const sizes = points.map((p) => p.size).filter((s) => s !== void 0 && Number.isFinite(s));
 	const r = sqrt$1().domain([0, max$1(sizes) ?? 1]).range([Math.max(1, options.radius / 2), Math.max(2, options.radius * 4)]);
+	const inset = Math.min(f.width / 4, f.height / 4, sizes.length ? r.range()[1] : options.radius) + 1;
+	const x = linear().domain(xd[0] === xd[1] ? [xd[0] - 1, xd[1] + 1] : xd).nice().range([inset, f.width - inset]);
+	const y = linear().domain(valueDomain(options, yd[0], yd[1], false)).range([f.height - inset, inset]).clamp(true);
 	const dots = points.map((p, i) => {
 		const color = p.group ? colors[groups.filter((g) => g !== "").indexOf(p.group) % colors.length] : options.color ?? colors[0];
 		return el("circle", {
