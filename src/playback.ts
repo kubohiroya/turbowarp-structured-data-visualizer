@@ -1,3 +1,5 @@
+import {stageView,type StageRenderer,type Bounds} from './stage.js';
+export {stageView} from './stage.js';
 // Presentation only. The host owns recording, selection and VM lifecycle.
 interface Row {
   event: {sequence:number; op:string; path?:string; blockId?:string; threadId:string;
@@ -14,6 +16,8 @@ interface State {
   elapsed:number;
 }
 interface Actions {
+  renderer?:StageRenderer;
+  bounds?(event:object):Bounds|undefined;
   hosted?:boolean;
   start(name:string, limit:number):void;
   stop():void;
@@ -68,6 +72,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
     <option value="1000">${t('履歴 1,000件','1,000 events')}</option><option value="100">${t('履歴 100件','100 events')}</option>
     <option value="0">${t('集計のみ','Counts only')}</option></select><button id="clear">${t('消去','Clear')}</button></div>
     <small id="hint"></small><div class="line"><span id="status"></span><span class="grow"></span><small id="time"></small></div>
+    <label id="stage-option" hidden><input id="stage" type="checkbox"> ${t('配列をステージにも表示','Show array on stage')}</label>
     <div id="stats" class="stats"></div><div id="op"></div><div id="values"></div>
     <div class="line"><input id="seek" class="grow" type="range" min="0" value="0" aria-label="${t('履歴の位置','Seek')}"><output id="step"></output></div>
     <div class="controls"><button id="prev" aria-label="${t('前の操作','Previous')}">◀</button>
@@ -155,7 +160,13 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
     const item=doc.createElement('option');item.value=value;item.textContent=text;return item;
   };
   let state:State, selected:number|undefined, timer:ReturnType<typeof setInterval>|undefined;
+  const mirror=actions.renderer?stageView(actions.renderer,doc,ja):undefined;
+  const stage=el('stage') as HTMLInputElement;
+  el('stage-option').hidden=!mirror;
+  stage.onchange=()=>render();
   let shown:Row|undefined;
+  let mirrored:Row|undefined;
+  function unmount(){mirror?.clear();mirrored=undefined}
   const stop=()=>{if(timer!==undefined)clearInterval(timer);timer=undefined};
   const label=(row:Row)=>{
     const e=row.event;
@@ -212,6 +223,11 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
     }
     el('op').textContent=row?label(row):'';
     if(row!==shown){showValue(row);shown=row}
+    if(!stage.checked||!row)unmount();
+    else if(mirror&&row!==mirrored){
+      try{mirror.display(row,actions.bounds?.(row.event));mirrored=row}
+      catch{unmount();stage.checked=false;el('stage-option').hidden=true}
+    }
     const found=actions.highlight(row?.event.blockId);
     el('warning').textContent=[dropped?t('上限により除外 ','Discarded ')+dropped:'',
       row?.event.blockId&&!found?t('対象のコードを開いてください','Open the target code to see the block'):''].filter(Boolean).join(' · ');
@@ -261,7 +277,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
       setNames(names);input.value=names[0]??'';
     },
     update(next:State){if(state?.history!==next.history){stop();selected=undefined}state=next;render()},
-    suspend(){stop()},
-    dispose(){stop();host.remove()}
+    suspend(){stop();unmount()},
+    dispose(){stop();unmount();host.remove()}
   };
 }

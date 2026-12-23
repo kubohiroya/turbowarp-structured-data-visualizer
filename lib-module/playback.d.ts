@@ -1,3 +1,5 @@
+import { type StageRenderer, type Bounds } from './stage.js';
+export { stageView } from './stage.js';
 interface Row {
     event: {
         sequence: number;
@@ -31,6 +33,8 @@ interface State {
     elapsed: number;
 }
 interface Actions {
+    renderer?: StageRenderer;
+    bounds?(event: object): Bounds | undefined;
     hosted?: boolean;
     start(name: string, limit: number): void;
     stop(): void;
@@ -49,4 +53,3 @@ export declare function mountPlayback(host: HTMLElement, ja: boolean, actions: A
     suspend(): void;
     dispose(): void;
 };
-export {};
