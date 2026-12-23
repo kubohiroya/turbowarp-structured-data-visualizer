@@ -19,6 +19,7 @@ interface Actions {
   stop():void;
   clear():void;
   close():void;
+  names?():string[];
   select(id:string):void;
   highlight(id?:string):boolean;
 }
@@ -242,6 +243,11 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
   speed.onchange=()=>{if(timer)play()};
   el('play').onclick=()=>{if(timer){stop();render()}else play()};
   el('record').onclick=()=>state.active?actions.stop():actions.start(input.value.trim(),+el<HTMLSelectElement>('limit').value);
+  // Refresh suggestions only. Reconfiguring here would overwrite a typed name.
+  const setNames=(names:string[])=>el('names').replaceChildren(...names.map(name=>option(name,name)));
+  const refreshNames=()=>{if(actions.names)setNames(actions.names())};
+  input.onfocus=refreshNames;
+  input.onpointerdown=()=>{if(root.activeElement===input)refreshNames()};
   input.oninput=()=>actions.clear();
   target.onchange=()=>actions.select(target.value);
   el('clear').onclick=()=>actions.clear();
@@ -252,7 +258,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
   return {
     configure(items:{id:string;label:string}[],id:string,names:string[]){
       target.replaceChildren(...items.map(item=>option(item.label,item.id)));target.value=id;
-      el('names').replaceChildren(...names.map(name=>option(name,name)));input.value=names[0]??'';
+      setNames(names);input.value=names[0]??'';
     },
     update(next:State){if(state?.history!==next.history){stop();selected=undefined}state=next;render()},
     suspend(){stop()},
