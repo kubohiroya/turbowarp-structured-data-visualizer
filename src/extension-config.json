@@ -2,7 +2,7 @@
   "id": "kubohiroyastructureddatavisualizer",
   "slug": "structured-data-visualizer",
   "name": "TurboWarp-Structured-Data-Visualizer",
-  "description": "Display a JSON array as a compact SVG bar chart in TurboWarp.",
+  "description": "Render JSON data as d3-based SVG charts, sparklines, outlines and statistics in TurboWarp.",
   "author": "Hiroya Kubo",
   "license": "MPL-2.0",
   "unsandboxed": false,

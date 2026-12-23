@@ -13,6 +13,21 @@
       ]
     },
     {
+      "opcode": "arrayStatistic",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "STAT",
+          "type": "STRING",
+          "menu": "statistics"
+        },
+        {
+          "id": "VALUES",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
       "opcode": "arraySvg",
       "blockType": "REPORTER",
       "arguments": [
@@ -21,7 +36,80 @@
           "type": "STRING"
         }
       ]
+    },
+    {
+      "opcode": "chartSvg",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "DATA",
+          "type": "STRING"
+        },
+        {
+          "id": "TYPE",
+          "type": "STRING",
+          "menu": "chartTypes"
+        }
+      ]
+    },
+    {
+      "opcode": "chartSvgWithOptions",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "DATA",
+          "type": "STRING"
+        },
+        {
+          "id": "OPTIONS",
+          "type": "STRING"
+        },
+        {
+          "id": "TYPE",
+          "type": "STRING",
+          "menu": "chartTypes"
+        }
+      ]
+    },
+    {
+      "opcode": "jsonOutline",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "DATA",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "sparkline",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "VALUES",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "svgDataUri",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "SVG",
+          "type": "STRING"
+        }
+      ]
     }
   ],
-  "menus": []
+  "menus": [
+    {
+      "id": "chartTypes",
+      "acceptReporters": true
+    },
+    {
+      "id": "statistics",
+      "acceptReporters": true
+    }
+  ]
 }

@@ -10,6 +10,7 @@ import {turboWarpExtension} from '@kubohiroya/vite-plugin-turbowarp-extension';
 import packageMetadata from './package.json' with {type: 'json'};
 import definitions from './src/block-definitions.json' with {type: 'json'};
 import {extensionConfig} from './src/config.js';
+import {thirdPartyNotice} from './scripts/third-party-notices.ts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const projectSource = /^src\/(?:[\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}_. -]*\/)*[\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}_. -]*\.(?:[cm]?[jt]s|[jt]sx)$/iu;
@@ -45,6 +46,7 @@ export default defineConfig(({mode}) => ({
     sourcemap: mode === 'development' ? 'hidden' : false,
     rollupOptions: {
       output: {
+        footer: thirdPartyNotice(),
         sourcemapExcludeSources: true,
         sourcemapPathTransform(source, mapFile) {
           const fromRoot = path.relative(root, path.resolve(path.dirname(mapFile), source)).split(path.sep).join('/');

@@ -12,6 +12,42 @@
       "expected": {
         "bars": "▂▆▄█"
       }
+    },
+    {
+      "name": "chart-gallery",
+      "title": "Draw twelve chart types",
+      "dependencies": [
+        "lmsSkins"
+      ],
+      "expected": {
+        "trend": "▃▁▄▁▅█▂▆",
+        "mean": 3.875,
+        "types": [
+          "bar",
+          "line",
+          "area",
+          "scatter",
+          "histogram",
+          "pie",
+          "donut",
+          "heatmap",
+          "tree",
+          "treemap",
+          "pack",
+          "sunburst"
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "lmsSkins",
+      "url": "https://extensions.turbowarp.org/Lily/Skins.js",
+      "opcodes": [
+        "registerSVGSkin",
+        "setSkin",
+        "menu_targetMenu"
+      ]
     }
   ]
 }

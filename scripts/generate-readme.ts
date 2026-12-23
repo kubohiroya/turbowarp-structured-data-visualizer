@@ -17,6 +17,7 @@ interface BlockDefinition {
 interface BlockDefinitions {
   extensionName: string;
   blocks: BlockDefinition[];
+  menus?: Record<string, {acceptReporters?: boolean; items: string[]}>;
 }
 
 const START = '<!-- BEGIN GENERATED BLOCKS -->';
@@ -47,9 +48,11 @@ function renderBlock(block: BlockDefinition): string {
     ['Opcode', `\`${block.opcode}\``]
   ];
   for (const [name, argument] of Object.entries(block.arguments ?? {})) {
+    const menu = argument.menu ? definitions.menus?.[argument.menu] : undefined;
     rows.push([
       `\`${name}\``,
-      `${titleCase(argument.type)}, default: \`${formatDefault(argument.defaultValue)}\``
+      `${titleCase(argument.type)}, default: \`${formatDefault(argument.defaultValue)}\`` +
+        (menu ? `; menu: ${menu.items.map((item) => `\`${formatDefault(item)}\``).join(', ')}` : '')
     ]);
   }
   return [

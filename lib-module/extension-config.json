@@ -1,11 +1,11 @@
 {
-    "id": "kubohiroyastructureddatavisualizer",
-    "slug": "structured-data-visualizer",
-    "name": "TurboWarp-Structured-Data-Visualizer",
-    "description": "Display a JSON array as a compact SVG bar chart in TurboWarp.",
-    "author": "Hiroya Kubo",
-    "license": "MPL-2.0",
-    "unsandboxed": false,
-    "docsURI": "https://kubohiroya.github.io/turbowarp-structured-data-visualizer/",
-    "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CiAgPHJlY3QgeD0iMyIgeT0iMjMiIHdpZHRoPSIxMSIgaGVpZ2h0PSIxOSIgcng9IjIiIGZpbGw9IiMxNjg5ODAiLz4KICA8cmVjdCB4PSIxOCIgeT0iNSIgd2lkdGg9IjExIiBoZWlnaHQ9IjM3IiByeD0iMiIgZmlsbD0iIzIzNTZBNyIvPgogIDxyZWN0IHg9IjMzIiB5PSIxNSIgd2lkdGg9IjExIiBoZWlnaHQ9IjI3IiByeD0iMiIgZmlsbD0iI0QzNkUxNCIvPgo8L3N2Zz4K"
+  "id": "kubohiroyastructureddatavisualizer",
+  "slug": "structured-data-visualizer",
+  "name": "TurboWarp-Structured-Data-Visualizer",
+  "description": "Render JSON data as d3-based SVG charts, sparklines, outlines and statistics in TurboWarp.",
+  "author": "Hiroya Kubo",
+  "license": "MPL-2.0",
+  "unsandboxed": false,
+  "docsURI": "https://kubohiroya.github.io/turbowarp-structured-data-visualizer/",
+  "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CiAgPHJlY3QgeD0iMyIgeT0iMjMiIHdpZHRoPSIxMSIgaGVpZ2h0PSIxOSIgcng9IjIiIGZpbGw9IiMxNjg5ODAiLz4KICA8cmVjdCB4PSIxOCIgeT0iNSIgd2lkdGg9IjExIiBoZWlnaHQ9IjM3IiByeD0iMiIgZmlsbD0iIzIzNTZBNyIvPgogIDxyZWN0IHg9IjMzIiB5PSIxNSIgd2lkdGg9IjExIiBoZWlnaHQ9IjI3IiByeD0iMiIgZmlsbD0iI0QzNkUxNCIvPgo8L3N2Zz4K"
 }

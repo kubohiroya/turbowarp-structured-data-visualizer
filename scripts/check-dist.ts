@@ -4,6 +4,7 @@ import {execFile} from 'node:child_process';
 import {readdir, readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
+import {BUNDLED_PACKAGES, bundledPackageNames} from './third-party-notices.ts';
 import {
   DISTRIBUTION_DESCRIPTOR,
   assertDistributionPackage,
@@ -40,6 +41,17 @@ deepStrictEqual(JSON.parse(descriptor), {
   bundle: {file: bundleFile, sha256: distribution.bundle.sha256},
   api: {file: apiFile, sha256: distribution.api.sha256}
 });
+
+// Every compiled-in package must be covered by the license footer.
+const moduleChunks = await readdir(new URL('../lib-module/chunks/', import.meta.url));
+for (const [file, code] of [
+  [bundleFile, bundleBytes.toString('utf8')],
+  ...await Promise.all(moduleChunks.map(async (chunk) => [`lib-module/chunks/${chunk}`, await readFile(new URL(`../lib-module/chunks/${chunk}`, import.meta.url), 'utf8')] as const))
+] as const) {
+  const missing = bundledPackageNames(code).filter((name) => !BUNDLED_PACKAGES.includes(name));
+  ok(missing.length === 0, `${file} bundles ${missing.join(', ')} without a license notice; add them to scripts/third-party-notices.ts`);
+  if (bundledPackageNames(code).length) ok(code.includes('This file includes the following third-party software.'), `${file} lacks the license notice`);
+}
 
 // An exported source archive has no Git metadata. CI must always verify the tracked files.
 if (process.env.CI || existsSync(new URL('../.git', import.meta.url))) {
