@@ -51,6 +51,10 @@ assert.equal(registrations.length, 1);
 assert.equal(JSON.stringify(registrations[0].getInfo()), JSON.stringify(instance.getInfo()));
 assert.equal(registrations[0].arrayBars({VALUES: '[2,6,4,8]'}), instance.arrayBars({VALUES: '[2,6,4,8]'}));
 assert.equal(JSON.parse(readFileSync(require.resolve('${metadata.name}/package.json'))).name, '${metadata.name}');
+assert.match(instance.chartSvg({TYPE: 'treemap', DATA: '{"a":1,"b":2}'}), /^<svg /);
+const viz = await import('${metadata.name}/viz');
+assert.match(viz.render({type: 'line', data: [1, 3, 2], options: {title: 'packed'}}), /<title>packed<\\/title>/);
+assert.equal(viz.tryRender({type: 'bar', data: '['}), '');
 `);
   await run(process.execPath, ['consumer.mjs'], {cwd: temporary});
 
@@ -62,6 +66,11 @@ const instance: TurboWarpExtension = createExtension(host);
 const metadata: ExtensionModuleMetadata = bundleModuleMetadata;
 const chart: string = createExtension(host).arraySvg({VALUES: '[2,6,4,8]'});
 void [instance, metadata, chart];
+import {render, type ChartOptions, type ChartType} from '${metadata.name}/viz';
+const type: ChartType = 'sunburst';
+const options: Partial<ChartOptions> = {scheme: 'viridis', labels: true};
+const svg: string = render({type, data: {a: 1}, options});
+void svg;
 // @ts-expect-error The module entry does not introduce a global Scratch declaration.
 void Scratch;
 `);

@@ -26,7 +26,7 @@
     "upstreamFork": false,
     "mixedContentLicenses": false,
     "legacyPackageName": false,
-    "thirdPartyBundle": false
+    "thirdPartyBundle": true
   },
   "migrationChecklist": [
     "Keep package metadata aligned with turbowarp-structured-data-visualizer.",
