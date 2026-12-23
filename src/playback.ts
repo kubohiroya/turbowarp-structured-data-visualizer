@@ -1,3 +1,4 @@
+import {playbackStatus} from './playback-status.js';
 import {stageView,type StageRenderer,type Bounds} from './stage.js';
 export {stageView} from './stage.js';
 // Presentation only. The host owns recording, selection and VM lifecycle.
@@ -39,10 +40,12 @@ button:disabled,input:disabled,select:disabled{opacity:.52;cursor:default}
 header button{background:transparent;border:none;padding:3px 7px}
 #record{background:#006955;color:white;border-color:transparent;padding:7px 13px}
 #record[data-on]{background:#b23334}
+.selection{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}.selection label{display:grid;gap:3px;min-width:0;font-weight:600;font-size:12px}.selection :is(select,input){width:100%;font-size:14px;font-weight:400}
 #status{font-weight:600;color:#006955}#op{font-weight:650;overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);font-size:12px}
 .stats div{background:#eef4fa;color:#30475f;text-align:center;border-radius:6px;padding:5px}
 .stats b{display:block;font-size:17px;color:#102c50;font-variant-numeric:tabular-nums}
+#values[data-empty]{align-items:center;color:inherit}#values[data-empty] small{font-size:13px}
 #values{display:flex;align-items:end;overflow:auto;gap:4px;min-height:48px;background:#f5f8fb;border-radius:7px;padding:9px}
 .cell{min-width:38px;flex:1;text-align:center;padding:4px;border-radius:5px;background:#dfecf9;font-size:14px;white-space:pre}
 .cell i{display:block;background:#3474ac;border-radius:3px;margin:2px 2px 4px}
@@ -66,12 +69,12 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
   root.innerHTML=`<style>${styles}</style><header><strong>${title}</strong>
     <button id="side" aria-label="${t('左右に移動','Switch side')}">↔</button>
     <button id="close" aria-label="${t('閉じて消去','Close and discard')}">✕</button></header>
-    <main><div class="line"><select class="grow" id="target" aria-label="${t('対象','Target')}"></select>
-    <input class="grow" id="name" list="names" autocomplete="off" placeholder="${t('データ名','Data name')}" aria-label="${t('データ名','Data name')}"><datalist id="names"></datalist></div>
+    <main><div class="selection"><label for="target">${t('対象（スプライト・ステージ）','Target (sprite or stage)')}<select id="target"></select></label>
+    <label for="name">${t('データ名','Data name')}<input id="name" list="names" autocomplete="off" placeholder="${t('データ名','Data name')}"></label><datalist id="names"></datalist></div>
     <div class="line"><button id="record"></button><select class="grow" id="limit" aria-label="${t('履歴の上限','History limit')}">
     <option value="1000">${t('履歴 1,000件','1,000 events')}</option><option value="100">${t('履歴 100件','100 events')}</option>
     <option value="0">${t('集計のみ','Counts only')}</option></select><button id="clear">${t('消去','Clear')}</button></div>
-    <small id="hint"></small><div class="line"><span id="status"></span><span class="grow"></span><small id="time"></small></div>
+    <small id="hint"></small><div class="line"><span id="status" role="status" aria-live="polite"></span><span class="grow"></span><small id="time"></small></div>
     <label id="stage-option" hidden><input id="stage" type="checkbox"> ${t('配列をステージにも表示','Show array on stage')}</label>
     <div id="stats" class="stats"></div><div id="op"></div><div id="values"></div>
     <div class="line"><input id="seek" class="grow" type="range" min="0" value="0" aria-label="${t('履歴の位置','Seek')}"><output id="step"></output></div>
@@ -94,7 +97,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
       .stats{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
       .stats b{font-size:22px} #values{min-height:120px}
       #project{justify-self:end;font-size:13px}
-      :host([data-projecting]) :is(.line:not(:has(#status)),.controls,#hint,details,main>small:last-child){display:none}
+      :host([data-projecting]) :is(.line:not(:has(#status)),.selection,.controls,#hint,details,main>small:last-child){display:none}
       :host([data-projecting]) :is(.cell,#op,#events,nav button){font-size:clamp(18px,2vw,32px)}
       :host([data-projecting]) .stats b{font-size:32px}
       .cell.active::before{content:'◆ ';font-size:.7em}
@@ -165,6 +168,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
   el('stage-option').hidden=!mirror;
   stage.onchange=()=>render();
   let shown:Row|undefined;
+  let attempted=false, shownEmpty='';
   let mirrored:Row|undefined;
   function unmount(){mirror?.clear();mirrored=undefined}
   const stop=()=>{if(timer!==undefined)clearInterval(timer);timer=undefined};
@@ -173,9 +177,14 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
     const diff=e.diff as {indices?:number[];opcode?:string}|undefined;
     return [e.sequence,labels[e.op]||e.op,diff?.opcode,e.path,diff?.indices?.join(' ↔ '),e.error?.code].filter(Boolean).join('  ');
   };
-  function showValue(row?:Row) {
+  function showValue(row?:Row, empty='') {
     const container=el('values');container.replaceChildren();
-    if(!row||row.value===undefined){container.textContent='—';return}
+    container.toggleAttribute('data-empty',!row||row.value===undefined);
+    if(!row||row.value===undefined){
+      const message=doc.createElement('small');
+      message.textContent=row?t('この操作時点の値はありません。','No value at this operation.'):empty;
+      container.append(message);return;
+    }
     const value=row.value;
     if(!Array.isArray(value)||!value.length){
       const pre=doc.createElement('pre');pre.textContent=JSON.stringify(value,null,2).slice(0,3000);container.append(pre);return;
@@ -207,13 +216,12 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
     el('record').toggleAttribute('data-on',state.active);
     el('record').disabled=!state.active&&(!state.available||!input.value.trim()||!target.value);
     input.disabled=el('limit').disabled=state.active;
-    el('hint').textContent=!state.available?t('拡張機能の追加から「構造化データ」を読み込み、データ名を選んでください。','Use Add Extension to load Structured Data, then choose a name.'):
-      state.active?t('緑の旗で実行。記録終了は作品を止めません。','Run with the green flag. Ending recording does not stop the project.'):
-      t('データ名を選び、記録開始後に緑の旗を押します。','Select a name, start recording, then click the green flag.');
-    el('status').textContent=timer?t('再生中','Replaying'):selected!==undefined?t('履歴','History'):state.waiting?t('次の実行を待機中','Waiting for next run'):state.active?t('記録中','Live'):t('停止中','Stopped');
-    if(actions.hosted&&state.active&&(timer||selected!==undefined)){
-      el('status').textContent+=' · '+(state.waiting?t('次の実行を待機中','Waiting for next run'):t('記録中','Live'));
-    }
+    const feedback=playbackStatus({available:state.available,target:Boolean(target.value),
+      name:Boolean(input.value.trim()),active:state.active,waiting:Boolean(state.waiting),
+      attempted,frames:frames.length,counts,replaying:Boolean(timer),
+      history:selected!==undefined},ja);
+    if(el('hint').textContent!==feedback.hint)el('hint').textContent=feedback.hint;
+    if(el('status').textContent!==feedback.status)el('status').textContent=feedback.status;
 
     el('time').textContent=t('経過 ','Elapsed ')+Math.round(row?.elapsed??state.elapsed)+' ms';
     const stats=el('stats');stats.replaceChildren();
@@ -222,7 +230,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
       b.textContent=String(value);box.append(labels[key]||key,b);stats.append(box);
     }
     el('op').textContent=row?label(row):'';
-    if(row!==shown){showValue(row);shown=row}
+    if(row!==shown||(!row&&shownEmpty!==feedback.empty)){showValue(row,feedback.empty);shown=row;shownEmpty=feedback.empty}
     if(!stage.checked||!row)unmount();
     else if(mirror&&row!==mirrored){
       try{mirror.display(row,actions.bounds?.(row.event));mirrored=row}
@@ -233,7 +241,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
       row?.event.blockId&&!found?t('対象のコードを開いてください','Open the target code to see the block'):''].filter(Boolean).join(' · ');
     el('detail').textContent=JSON.stringify({block:row?.event.blockId,thread:row?.event.threadId,catalog:row?.event.catalog,totals:counts,value:row?.value},null,2).slice(0,12000);
     slider.max=String(Math.max(last,0));slider.value=String(Math.max(cursor,0));slider.disabled=last<1;
-    el('step').textContent=(cursor+1)+' / '+frames.length;
+    el('step').textContent=frames.length?(cursor+1)+' / '+frames.length:t('履歴なし','No history');
     el('prev').disabled=cursor<1;el('next').disabled=cursor>=last;el('play').disabled=last<1;
     el('play').textContent=timer?t('一時停止','Pause'):t('再生','Play');
     const first=Math.max(0,Math.min(cursor-20,last-59));
@@ -276,7 +284,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
       target.replaceChildren(...items.map(item=>option(item.label,item.id)));target.value=id;
       setNames(names);input.value=names[0]??'';
     },
-    update(next:State){if(state?.history!==next.history){stop();selected=undefined}state=next;render()},
+    update(next:State){if(state?.history!==next.history){stop();selected=undefined}if(state?.history!==next.history)attempted=next.active;else if(next.active)attempted=true;state=next;render()},
     suspend(){stop();unmount()},
     dispose(){stop();unmount();host.remove()}
   };
