@@ -231,12 +231,8 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
       b.textContent=String(value);box.append(labels[key]||key,b);stats.append(box);
     }
     el('op').textContent=row?label(row):'';
-<<<<<<< HEAD
-    if(row!==shown){showValue(row);shown=row}
-    el('stage-help').hidden=!stage.checked;
-=======
     if(row!==shown||(!row&&shownEmpty!==feedback.empty)){showValue(row,feedback.empty);shown=row;shownEmpty=feedback.empty}
->>>>>>> origin/main
+    el('stage-help').hidden=!stage.checked;
     if(!stage.checked||!row)unmount();
     else if(mirror&&row!==mirrored){
       try{mirror.display(row,actions.bounds?.(row.event));mirrored=row}
