@@ -30,8 +30,8 @@ export function mountPlayback(host, ja, actions) {
     const t = (jp, en) => ja ? jp : en;
     const labels = ja ? { snapshot: '初期値', read: '読取', write: '書込', swap: '交換', compare: '明示比較',
         insert: '挿入', delete: '削除', failed: '失敗', step: 'ステップ', mark: '目印' } : { compare: 'explicit cmp' };
-    const title = t('操作履歴', 'Operation history');
-    host.setAttribute('role', 'dialog');
+    const title = actions.hosted ? t('データ構造の観察', 'Data Structure Inspector') : t('操作履歴', 'Operation history');
+    host.setAttribute('role', actions.hosted ? 'region' : 'dialog');
     host.setAttribute('aria-label', title);
     // Only static translations are interpolated. All project text is inserted as textContent.
     root.innerHTML = `<style>${styles}</style><header><strong>${title}</strong>
@@ -52,6 +52,77 @@ export function mountPlayback(host, ja, actions) {
     <select id="events" size="5" aria-label="${title}"></select><small id="warning"></small>
     <details><summary>${t('値・実行ブロック・累計', 'Value, block and totals')}</summary><pre id="detail"></pre></details>
     <small>${t('比較は明示イベントのみ。再生は記録の閲覧です。次の実行・対象変更・閉じる操作で消去します。', 'Only explicit comparisons count. Replay never runs code. Next run, change of selection or close clears history.')}</small></main>`;
+    if (actions.hosted) {
+        root.querySelector('header')?.remove();
+        const css = doc.createElement('style');
+        css.textContent = `
+      :host{position:static;display:block;width:100%;flex:1;min-height:0;max-height:none;box-shadow:none;border:0;border-radius:0}
+      [hidden]{display:none!important}.line,.controls{flex-wrap:wrap}.line .grow{flex:1 1 90px}
+      nav{display:flex;gap:4px;border-bottom:1px solid #cad8e6}
+      nav button{flex:1;border:none;border-radius:6px 6px 0 0}
+      [aria-selected=true]{background:#e1effc;color:#14487c;box-shadow:inset 0 -3px #2567ab}
+      .stats{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
+      .stats b{font-size:22px} #values{min-height:120px}
+      #project{justify-self:end;font-size:13px}
+      :host([data-projecting]) :is(.line:not(:has(#status)),.controls,#hint,details,main>small:last-child){display:none}
+      :host([data-projecting]) :is(.cell,#op,#events,nav button){font-size:clamp(18px,2vw,32px)}
+      :host([data-projecting]) .stats b{font-size:32px}
+      .cell.active::before{content:'◆ ';font-size:.7em}
+      @media(prefers-color-scheme:dark){
+        :host{background:#202834;color:#eff5fc}
+        button,select,input,.stats div,#values{background:#303d4d;color:#eff5fc}
+        small,summary,.stats b{color:#dce8f7}#status{color:#7be5c9}#warning{color:#ffbf88}
+        .cell{color:#18395a}
+      }
+    `;
+        root.append(css);
+        const project = doc.createElement('button');
+        project.type = 'button';
+        project.id = 'project';
+        project.setAttribute('aria-pressed', 'false');
+        project.textContent = t('投影用に拡大', 'Project view');
+        project.onclick = () => {
+            const large = host.toggleAttribute('data-projecting');
+            project.setAttribute('aria-pressed', String(large));
+            project.textContent = large ? t('操作部を戻す', 'Restore controls') : t('投影用に拡大', 'Project view');
+        };
+        root.querySelector('main').prepend(project);
+        const tabs = doc.createElement('nav');
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', title);
+        const panels = ['values', 'events', 'stats'].map(id => root.getElementById(id));
+        const labels = [t('データ', 'Data'), t('履歴', 'History'), t('計測', 'Metrics')];
+        const activate = (index) => {
+            panels.forEach((panel, i) => {
+                panel.hidden = i !== index;
+                const tab = tabs.children[i];
+                tab.tabIndex = i === index ? 0 : -1;
+                tab.setAttribute('aria-selected', String(i === index));
+            });
+        };
+        panels.forEach((panel, i) => {
+            const tab = doc.createElement('button');
+            tab.id = 'tab-' + panel.id;
+            tab.textContent = labels[i];
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', panel.id);
+            panel.setAttribute('aria-labelledby', tab.id);
+            tab.onclick = () => activate(i);
+            tab.onkeydown = e => {
+                if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key))
+                    return;
+                e.preventDefault();
+                const next = e.key === 'Home' ? 0 : e.key === 'End' ? 2 : (i + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
+                activate(next);
+                tabs.children[next].focus();
+            };
+            tabs.append(tab);
+        });
+        root.getElementById('op').before(tabs);
+        tabs.after(...panels);
+        activate(0);
+        root.querySelector('main > small:last-child').textContent = t('比較は明示イベントのみ。再生では作品は変わりません。次の実行・対象変更で履歴を消去します。', 'Only explicit comparisons count. Replay leaves the project unchanged. A new run or selection clears history.');
+    }
     const el = (id) => root.getElementById(id);
     const input = el('name'), target = el('target'), list = el('events');
     const slider = el('seek'), speed = el('speed');
@@ -120,10 +191,13 @@ export function mountPlayback(host, ja, actions) {
         el('record').toggleAttribute('data-on', state.active);
         el('record').disabled = !state.active && (!state.available || !input.value.trim() || !target.value);
         input.disabled = el('limit').disabled = state.active;
-        el('hint').textContent = !state.available ? t('対応する構造化データ拡張を読み込んでください。', 'Load a compatible Structured Data extension.') :
+        el('hint').textContent = !state.available ? t('拡張機能の追加から「構造化データ」を読み込み、データ名を選んでください。', 'Use Add Extension to load Structured Data, then choose a name.') :
             state.active ? t('緑の旗で実行。記録終了は作品を止めません。', 'Run with the green flag. Ending recording does not stop the project.') :
                 t('データ名を選び、記録開始後に緑の旗を押します。', 'Select a name, start recording, then click the green flag.');
         el('status').textContent = timer ? t('再生中', 'Replaying') : selected !== undefined ? t('履歴', 'History') : state.waiting ? t('次の実行を待機中', 'Waiting for next run') : state.active ? t('記録中', 'Live') : t('停止中', 'Stopped');
+        if (actions.hosted && state.active && (timer || selected !== undefined)) {
+            el('status').textContent += ' · ' + (state.waiting ? t('次の実行を待機中', 'Waiting for next run') : t('記録中', 'Live'));
+        }
         el('time').textContent = t('経過 ', 'Elapsed ') + Math.round(row?.elapsed ?? state.elapsed) + ' ms';
         const stats = el('stats');
         stats.replaceChildren();
@@ -185,8 +259,10 @@ export function mountPlayback(host, ja, actions) {
     input.oninput = () => actions.clear();
     target.onchange = () => actions.select(target.value);
     el('clear').onclick = () => actions.clear();
-    el('close').onclick = () => actions.close();
-    el('side').onclick = () => { host.style.left = host.style.left ? '' : '12px'; host.style.right = host.style.left ? 'auto' : ''; };
+    if (!actions.hosted)
+        el('close').onclick = () => actions.close();
+    if (!actions.hosted)
+        el('side').onclick = () => { host.style.left = host.style.left ? '' : '12px'; host.style.right = host.style.left ? 'auto' : ''; };
     root.addEventListener('keydown', event => { event.stopPropagation(); if (event.key === 'Escape')
         actions.close(); });
     root.addEventListener('keyup', event => event.stopPropagation());
@@ -201,6 +277,7 @@ export function mountPlayback(host, ja, actions) {
             stop();
             selected = undefined;
         } state = next; render(); },
+        suspend() { stop(); },
         dispose() { stop(); host.remove(); }
     };
 }
