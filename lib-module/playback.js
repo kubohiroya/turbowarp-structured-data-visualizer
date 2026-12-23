@@ -256,6 +256,13 @@ export function mountPlayback(host, ja, actions) {
     else
         play(); };
     el('record').onclick = () => state.active ? actions.stop() : actions.start(input.value.trim(), +el('limit').value);
+    // Refresh suggestions only. Reconfiguring here would overwrite a typed name.
+    const setNames = (names) => el('names').replaceChildren(...names.map(name => option(name, name)));
+    const refreshNames = () => { if (actions.names)
+        setNames(actions.names()); };
+    input.onfocus = refreshNames;
+    input.onpointerdown = () => { if (root.activeElement === input)
+        refreshNames(); };
     input.oninput = () => actions.clear();
     target.onchange = () => actions.select(target.value);
     el('clear').onclick = () => actions.clear();
@@ -270,7 +277,7 @@ export function mountPlayback(host, ja, actions) {
         configure(items, id, names) {
             target.replaceChildren(...items.map(item => option(item.label, item.id)));
             target.value = id;
-            el('names').replaceChildren(...names.map(name => option(name, name)));
+            setNames(names);
             input.value = names[0] ?? '';
         },
         update(next) { if (state?.history !== next.history) {

@@ -36,6 +36,7 @@ interface Actions {
     stop(): void;
     clear(): void;
     close(): void;
+    names?(): string[];
     select(id: string): void;
     highlight(id?: string): boolean;
 }
