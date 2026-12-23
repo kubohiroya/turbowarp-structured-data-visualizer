@@ -5,6 +5,7 @@ import settings from '../src/extension-config.json';
 import definitions from '../src/block-definitions.json';
 import manifest from '../samples/manifest.json';
 import sample from '../samples/array-bars/project.json';
+import {CHART_TYPES, STATISTICS} from '../src/viz/index.js';
 
 function host(language = 'en'): ScratchApi {
   let translations: Record<string, string> = {};
@@ -68,4 +69,42 @@ describe('sandboxed chart reporters', () => {
       expect(extension.arraySvg({VALUES})).toBe('');
     }
   );
+
+  it('declares the chart and statistic menus that its arguments reference', () => {
+    const info = extension.getInfo() as {menus: Record<string, {acceptReporters: boolean; items: string[]}>; blocks: {arguments: Record<string, {menu?: string}>}[]};
+    expect(info.menus['chartTypes']!.items).toEqual(CHART_TYPES);
+    expect(info.menus['statistics']!.items).toEqual(STATISTICS);
+    const referenced = info.blocks.flatMap((b) => Object.values(b.arguments).flatMap((a) => (a.menu ? [a.menu] : [])));
+    expect(new Set(referenced)).toEqual(new Set(Object.keys(info.menus)));
+  });
+
+  it('renders every chart type from the block defaults and from reporter text', () => {
+    const block = definitions.blocks.find((b) => b.opcode === 'chartSvgWithOptions')!;
+    for (const TYPE of CHART_TYPES) {
+      const svg = extension.chartSvgWithOptions({TYPE, DATA: block.arguments.DATA!.defaultValue, OPTIONS: block.arguments.OPTIONS!.defaultValue});
+      expect(svg, TYPE).toMatch(/^<svg [^>]*viewBox="0 0 320 200"/u);
+      expect(svg).toContain('<title>Fruit</title>');
+    }
+    expect(extension.chartSvg({TYPE: ' Pie ', DATA: '{"a":1}'})).toContain('<title>a: 1 (100.0%)</title>');
+  });
+
+  it('returns an empty string instead of throwing from every new reporter', () => {
+    expect(extension.chartSvg({TYPE: 'radar', DATA: '[1]'})).toBe('');
+    expect(extension.chartSvg({TYPE: 'bar', DATA: '[1,'})).toBe('');
+    expect(extension.chartSvgWithOptions({TYPE: 'bar', DATA: '[1]', OPTIONS: '{"width":1}'})).toBe('');
+    expect(extension.sparkline({VALUES: 'x'})).toBe('');
+    expect(extension.jsonOutline({DATA: '{'})).toBe('');
+    expect(extension.arrayStatistic({STAT: 'mode', VALUES: '[1]'})).toBe('');
+    expect(extension.arrayStatistic({STAT: 'mean', VALUES: '[]'})).toBe('');
+    expect(extension.svgDataUri({SVG: '<html></html>'})).toBe('');
+  });
+
+  it('runs the text, statistic and image URI reporters', () => {
+    expect(extension.sparkline({VALUES: '[0,4,8]'})).toBe('▁▄█');
+    expect(extension.jsonOutline({DATA: '{"a":[1]}'})).toBe('$\n└─ a\n   └─ [0]: 1');
+    expect(extension.arrayStatistic({STAT: 'Median', VALUES: '[2,6,4,8]'})).toBe(5);
+    const svg = extension.chartSvg({TYPE: 'bar', DATA: '[1,2]'});
+    const uri = extension.svgDataUri({SVG: svg});
+    expect(Buffer.from(uri.slice('data:image/svg+xml;base64,'.length), 'base64').toString('utf8')).toBe(svg);
+  });
 });

@@ -11,14 +11,32 @@ code{overflow-wrap:anywhere}a:focus-visible{outline:3px solid currentColor}
 <script type="module" src="https://kubohiroya.github.io/turbowarp-plus-site-header/dist/auto.js"></script>
 </head><body><main>
 <nav><a href="ja/">日本語</a></nav>
-<h1>Structured data visualizer</h1><p>Use 1–64 non-negative finite numbers in a JSON array. Invalid input and strings over 4096 UTF-16 code units return an empty string.</p>
+<h1>Structured data visualizer</h1><p>Render JSON data as SVG charts built with d3, as text for variable monitors, or as statistics. The chart blocks draw <code>bar</code>, <code>line</code>, <code>area</code>, <code>scatter</code>, <code>histogram</code>, <code>pie</code>, <code>donut</code>, <code>heatmap</code>, <code>tree</code>, <code>treemap</code>, <code>pack</code> and <code>sunburst</code> charts. Input is limited to 65536 UTF-16 code units, 2000 points and 1000 hierarchy nodes. Invalid input or options return an empty string. The <a href="https://github.com/kubohiroya/turbowarp-structured-data-visualizer#data-shapes">README</a> lists the accepted data shapes and every option.</p>
 <p><a href="https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-structured-data-visualizer%2Fsamples%2Farray-bars.sb3">Run in TurboWarp</a> · <a href="https://kubohiroya.github.io/turbowarp-structured-data-visualizer/samples/array-bars.sb3">SB3</a></p>
 <section id="extension-block-reference"><h2>Block reference</h2>
-<nav aria-label="Block contents"><a href="#block-arrayBars">Text bars</a> · <a href="#block-arraySvg">SVG bars</a></nav>
+<nav aria-label="Block contents"><a href="#block-arrayBars">Text bars</a> · <a href="#block-arraySvg">SVG bars</a> · <a href="#block-chartSvg">Chart</a> · <a href="#block-chartSvgWithOptions">Chart with options</a> · <a href="#block-svgDataUri">Image URI</a> · <a href="#block-sparkline">Sparkline</a> · <a href="#block-jsonOutline">Outline</a> · <a href="#block-arrayStatistic">Statistic</a></nav>
 <article id="block-arrayBars" class="block-reference-entry">
 <h3>bars for array [VALUES]</h3><p><code>arrayBars</code> · REPORTER</p>
-<p><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>Returns ▂▆▄█ for the default input. Each bar scales to the maximum. Zero is a dot. Assign the result to a variable to display it.</p></article>
+<p><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>Returns ▂▆▄█ for the default input. Each bar scales to the maximum. Zero is a dot. Assign the result to a variable to display it. Accepts 1–64 non-negative finite numbers in at most 4096 UTF-16 code units.</p></article>
 <article id="block-arraySvg" class="block-reference-entry">
 <h3>SVG bars for array [VALUES]</h3><p><code>arraySvg</code> · REPORTER</p>
 <p><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>Returns SVG text. Each rectangle has a title with its zero-based index and value. Use a separate SVG viewer to display it.</p></article>
+<article id="block-chartSvg" class="block-reference-entry">
+<h3>SVG [TYPE] chart of [DATA]</h3><p><code>chartSvg</code> · REPORTER</p>
+<p><code>TYPE</code> (STRING) · <code>bar</code> · menu: <code>bar</code>, <code>line</code>, <code>area</code>, <code>scatter</code>, <code>histogram</code>, <code>pie</code>, <code>donut</code>, <code>heatmap</code>, <code>tree</code>, <code>treemap</code>, <code>pack</code>, <code>sunburst</code><br><code>DATA</code> (STRING) · <code>{"apples":3,"pears":5,"plums":2}</code></p><p>Renders JSON data as a d3 chart and returns self-contained SVG text. Each mark has a title with its label and value.</p></article>
+<article id="block-chartSvgWithOptions" class="block-reference-entry">
+<h3>SVG [TYPE] chart of [DATA] with options [OPTIONS]</h3><p><code>chartSvgWithOptions</code> · REPORTER</p>
+<p><code>TYPE</code> (STRING) · <code>bar</code> · menu: <code>bar</code>, <code>line</code>, <code>area</code>, <code>scatter</code>, <code>histogram</code>, <code>pie</code>, <code>donut</code>, <code>heatmap</code>, <code>tree</code>, <code>treemap</code>, <code>pack</code>, <code>sunburst</code><br><code>DATA</code> (STRING) · <code>{"apples":3,"pears":5,"plums":2}</code><br><code>OPTIONS</code> (STRING) · <code>{"title":"Fruit","labels":true,"width":320,"height":200}</code></p><p>Like the chart block, with a JSON object of options such as size, title, colours, labels, curve, stacking and number format.</p></article>
+<article id="block-svgDataUri" class="block-reference-entry">
+<h3>image URI of SVG [SVG]</h3><p><code>svgDataUri</code> · REPORTER</p>
+<p><code>SVG</code> (STRING) · <code>&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"&gt;&lt;rect width="1" height="1"/&gt;&lt;/svg&gt;</code></p><p>Wraps SVG text in a base64 data: URI for blocks and extensions that load images from a URL. Empty input returns an empty string.</p></article>
+<article id="block-sparkline" class="block-reference-entry">
+<h3>sparkline of [VALUES]</h3><p><code>sparkline</code> · REPORTER</p>
+<p><code>VALUES</code> (STRING) · <code>[3,-1,4,1,5,9,2,6]</code></p><p>Returns one of eight Unicode levels per number, scaled from zero or the smallest negative value to the largest value.</p></article>
+<article id="block-jsonOutline" class="block-reference-entry">
+<h3>outline of JSON [DATA]</h3><p><code>jsonOutline</code> · REPORTER</p>
+<p><code>DATA</code> (STRING) · <code>{"name":"Ada","langs":["en","fr"]}</code></p><p>Returns an indented text tree of any JSON value, with one line per key, index or leaf value.</p></article>
+<article id="block-arrayStatistic" class="block-reference-entry">
+<h3>[STAT] of array [VALUES]</h3><p><code>arrayStatistic</code> · REPORTER</p>
+<p><code>STAT</code> (STRING) · <code>mean</code> · menu: <code>count</code>, <code>sum</code>, <code>min</code>, <code>max</code>, <code>mean</code>, <code>median</code>, <code>variance</code>, <code>deviation</code>, <code>q1</code>, <code>q3</code>, <code>range</code><br><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>Returns a summary statistic of the numbers in a JSON array. Variance and deviation use n − 1. Invalid input returns an empty string.</p></article>
 </section></main></body></html>

@@ -5,8 +5,17 @@
     "outDir": "lib-module",
     "declaration": true,
     "types": [],
-    "noEmit": false
+    "noEmit": false,
+    "emitDeclarationOnly": true
   },
-  "include": ["src/bundle-module.ts", "src/playback.ts"],
-  "exclude": ["tests", "scripts", "node_modules"]
+  "include": [
+    "src/bundle-module.ts",
+    "src/playback.ts",
+    "src/viz/index.ts"
+  ],
+  "exclude": [
+    "tests",
+    "scripts",
+    "node_modules"
+  ]
 }

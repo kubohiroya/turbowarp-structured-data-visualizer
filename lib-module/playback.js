@@ -1,4 +1,5 @@
-const styles = `
+// src/playback.ts
+var styles = `
 :host{all:initial;position:fixed;right:14px;top:64px;z-index:9999;width:min(390px,96vw);color:#192b40;background:white;
 box-shadow:0 10px 42px #0f254440;border:1px solid #aabed1;border-radius:14px;overflow:auto;max-height:calc(100vh - 76px);font:14px/1.45 system-ui,sans-serif}
 *{box-sizing:border-box}header,footer,.line,.controls,.stats{display:flex;align-items:center;gap:6px}
@@ -24,183 +25,218 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:128px;overflow:auto;m
 input[type=range]{padding:0;accent-color:#006955}#warning{color:#99420b}
 :focus-visible{outline:3px solid #2986cf;outline-offset:1px}
 `;
-export function mountPlayback(host, ja, actions) {
-    const doc = host.ownerDocument;
-    const root = host.attachShadow({ mode: 'open' });
-    const t = (jp, en) => ja ? jp : en;
-    const labels = ja ? { snapshot: '初期値', read: '読取', write: '書込', swap: '交換', compare: '明示比較',
-        insert: '挿入', delete: '削除', failed: '失敗', step: 'ステップ', mark: '目印' } : { compare: 'explicit cmp' };
-    const title = t('操作履歴', 'Operation history');
-    host.setAttribute('role', 'dialog');
-    host.setAttribute('aria-label', title);
-    // Only static translations are interpolated. All project text is inserted as textContent.
-    root.innerHTML = `<style>${styles}</style><header><strong>${title}</strong>
-    <button id="side" aria-label="${t('左右に移動', 'Switch side')}">↔</button>
-    <button id="close" aria-label="${t('閉じて消去', 'Close and discard')}">✕</button></header>
-    <main><div class="line"><select class="grow" id="target" aria-label="${t('対象', 'Target')}"></select>
-    <input class="grow" id="name" list="names" autocomplete="off" placeholder="${t('データ名', 'Data name')}" aria-label="${t('データ名', 'Data name')}"><datalist id="names"></datalist></div>
-    <div class="line"><button id="record"></button><select class="grow" id="limit" aria-label="${t('履歴の上限', 'History limit')}">
-    <option value="1000">${t('履歴 1,000件', '1,000 events')}</option><option value="100">${t('履歴 100件', '100 events')}</option>
-    <option value="0">${t('集計のみ', 'Counts only')}</option></select><button id="clear">${t('消去', 'Clear')}</button></div>
+function mountPlayback(host, ja, actions) {
+	const doc = host.ownerDocument;
+	const root = host.attachShadow({ mode: "open" });
+	const t = (jp, en) => ja ? jp : en;
+	const labels = ja ? {
+		snapshot: "初期値",
+		read: "読取",
+		write: "書込",
+		swap: "交換",
+		compare: "明示比較",
+		insert: "挿入",
+		delete: "削除",
+		failed: "失敗",
+		step: "ステップ",
+		mark: "目印"
+	} : { compare: "explicit cmp" };
+	const title = t("操作履歴", "Operation history");
+	host.setAttribute("role", "dialog");
+	host.setAttribute("aria-label", title);
+	root.innerHTML = `<style>${styles}</style><header><strong>${title}</strong>
+    <button id="side" aria-label="${t("左右に移動", "Switch side")}">↔</button>
+    <button id="close" aria-label="${t("閉じて消去", "Close and discard")}">✕</button></header>
+    <main><div class="line"><select class="grow" id="target" aria-label="${t("対象", "Target")}"></select>
+    <input class="grow" id="name" list="names" autocomplete="off" placeholder="${t("データ名", "Data name")}" aria-label="${t("データ名", "Data name")}"><datalist id="names"></datalist></div>
+    <div class="line"><button id="record"></button><select class="grow" id="limit" aria-label="${t("履歴の上限", "History limit")}">
+    <option value="1000">${t("履歴 1,000件", "1,000 events")}</option><option value="100">${t("履歴 100件", "100 events")}</option>
+    <option value="0">${t("集計のみ", "Counts only")}</option></select><button id="clear">${t("消去", "Clear")}</button></div>
     <small id="hint"></small><div class="line"><span id="status"></span><span class="grow"></span><small id="time"></small></div>
     <div id="stats" class="stats"></div><div id="op"></div><div id="values"></div>
-    <div class="line"><input id="seek" class="grow" type="range" min="0" value="0" aria-label="${t('履歴の位置', 'Seek')}"><output id="step"></output></div>
-    <div class="controls"><button id="prev" aria-label="${t('前の操作', 'Previous')}">◀</button>
-    <button id="play" class="grow"></button><button id="next" aria-label="${t('次の操作', 'Next')}">▶</button>
-    <select id="speed" aria-label="${t('再生速度', 'Playback speed')}"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select>
-    <button id="end">${t('最新', 'Latest')}</button></div>
+    <div class="line"><input id="seek" class="grow" type="range" min="0" value="0" aria-label="${t("履歴の位置", "Seek")}"><output id="step"></output></div>
+    <div class="controls"><button id="prev" aria-label="${t("前の操作", "Previous")}">◀</button>
+    <button id="play" class="grow"></button><button id="next" aria-label="${t("次の操作", "Next")}">▶</button>
+    <select id="speed" aria-label="${t("再生速度", "Playback speed")}"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select>
+    <button id="end">${t("最新", "Latest")}</button></div>
     <select id="events" size="5" aria-label="${title}"></select><small id="warning"></small>
-    <details><summary>${t('値・実行ブロック・累計', 'Value, block and totals')}</summary><pre id="detail"></pre></details>
-    <small>${t('比較は明示イベントのみ。再生は記録の閲覧です。次の実行・対象変更・閉じる操作で消去します。', 'Only explicit comparisons count. Replay never runs code. Next run, change of selection or close clears history.')}</small></main>`;
-    const el = (id) => root.getElementById(id);
-    const input = el('name'), target = el('target'), list = el('events');
-    const slider = el('seek'), speed = el('speed');
-    const option = (text, value) => {
-        const item = doc.createElement('option');
-        item.value = value;
-        item.textContent = text;
-        return item;
-    };
-    let state, selected, timer;
-    let shown;
-    const stop = () => { if (timer !== undefined)
-        clearInterval(timer); timer = undefined; };
-    const label = (row) => {
-        const e = row.event;
-        const diff = e.diff;
-        return [e.sequence, labels[e.op] || e.op, diff?.opcode, e.path, diff?.indices?.join(' ↔ '), e.error?.code].filter(Boolean).join('  ');
-    };
-    function showValue(row) {
-        const container = el('values');
-        container.replaceChildren();
-        if (!row || row.value === undefined) {
-            container.textContent = '—';
-            return;
-        }
-        const value = row.value;
-        if (!Array.isArray(value) || !value.length) {
-            const pre = doc.createElement('pre');
-            pre.textContent = JSON.stringify(value, null, 2).slice(0, 3000);
-            container.append(pre);
-            return;
-        }
-        const focus = row.event.diff?.indices ?? [];
-        const index = /^\$\[(\d+)\]/.exec(row.event.path || '');
-        const active = new Set(index ? [Number(index[1])] : focus);
-        const first = Math.min(Math.max(0, (Array.from(active)[0] ?? 0) - 3), Math.max(0, value.length - 64));
-        const part = value.slice(first, first + 64);
-        const max = Math.max(1, ...part.map(n => typeof n === 'number' ? Math.abs(n) : 0));
-        part.forEach((item, i) => {
-            const cell = doc.createElement('div'), key = first + i;
-            cell.className = 'cell' + (active.has(key) ? ' active' : '');
-            const text = JSON.stringify(item);
-            cell.title = text;
-            cell.textContent = text.slice(0, 30);
-            if (typeof item === 'number') {
-                const bar = doc.createElement('i');
-                bar.style.height = Math.round(44 * Math.abs(item) / max) + 'px';
-                cell.append(bar);
-            }
-            cell.append(doc.createTextNode('\n[' + key + ']'));
-            container.append(cell);
-        });
-        const mark = container.querySelector('.active');
-        container.scrollLeft = mark ? mark.offsetLeft - container.offsetLeft - 90 : 0;
-        if (part.length < value.length)
-            container.append(doc.createTextNode('… / ' + value.length));
-    }
-    const render = () => {
-        const { frames, counts, dropped } = state.history;
-        const last = frames.length - 1;
-        const cursor = !frames.length || selected === undefined ? last : Math.max(0, frames.findIndex(r => r.event.sequence === selected));
-        const row = frames[cursor];
-        if (!row)
-            stop();
-        el('record').textContent = state.active ? t('記録終了', 'End recording') : t('記録開始', 'Record');
-        el('record').toggleAttribute('data-on', state.active);
-        el('record').disabled = !state.active && (!state.available || !input.value.trim() || !target.value);
-        input.disabled = el('limit').disabled = state.active;
-        el('hint').textContent = !state.available ? t('対応する構造化データ拡張を読み込んでください。', 'Load a compatible Structured Data extension.') :
-            state.active ? t('緑の旗で実行。記録終了は作品を止めません。', 'Run with the green flag. Ending recording does not stop the project.') :
-                t('データ名を選び、記録開始後に緑の旗を押します。', 'Select a name, start recording, then click the green flag.');
-        el('status').textContent = timer ? t('再生中', 'Replaying') : selected !== undefined ? t('履歴', 'History') : state.waiting ? t('次の実行を待機中', 'Waiting for next run') : state.active ? t('記録中', 'Live') : t('停止中', 'Stopped');
-        el('time').textContent = t('経過 ', 'Elapsed ') + Math.round(row?.elapsed ?? state.elapsed) + ' ms';
-        const stats = el('stats');
-        stats.replaceChildren();
-        for (const [key, value] of Object.entries(row?.counts ?? counts)) {
-            const box = doc.createElement('div'), b = doc.createElement('b');
-            b.textContent = String(value);
-            box.append(labels[key] || key, b);
-            stats.append(box);
-        }
-        el('op').textContent = row ? label(row) : '';
-        if (row !== shown) {
-            showValue(row);
-            shown = row;
-        }
-        const found = actions.highlight(row?.event.blockId);
-        el('warning').textContent = [dropped ? t('上限により除外 ', 'Discarded ') + dropped : '',
-            row?.event.blockId && !found ? t('対象のコードを開いてください', 'Open the target code to see the block') : ''].filter(Boolean).join(' · ');
-        el('detail').textContent = JSON.stringify({ block: row?.event.blockId, thread: row?.event.threadId, catalog: row?.event.catalog, totals: counts, value: row?.value }, null, 2).slice(0, 12000);
-        slider.max = String(Math.max(last, 0));
-        slider.value = String(Math.max(cursor, 0));
-        slider.disabled = last < 1;
-        el('step').textContent = (cursor + 1) + ' / ' + frames.length;
-        el('prev').disabled = cursor < 1;
-        el('next').disabled = cursor >= last;
-        el('play').disabled = last < 1;
-        el('play').textContent = timer ? t('一時停止', 'Pause') : t('再生', 'Play');
-        const first = Math.max(0, Math.min(cursor - 20, last - 59));
-        list.replaceChildren(...frames.slice(first, first + 60).map((r, i) => option(label(r), String(first + i))));
-        list.selectedIndex = cursor - first;
-    };
-    const seek = (i) => { stop(); selected = state.history.frames[i]?.event.sequence; render(); };
-    slider.oninput = () => seek(+slider.value);
-    list.onchange = () => seek(+list.value);
-    el('prev').onclick = () => seek(+slider.value - 1);
-    el('next').onclick = () => seek(+slider.value + 1);
-    el('end').onclick = () => seek(-1);
-    const play = () => {
-        stop();
-        if (+slider.value === state.history.frames.length - 1)
-            seek(0);
-        timer = setInterval(() => {
-            const frames = state.history.frames;
-            selected = frames[+slider.value + 1]?.event.sequence;
-            if (+slider.value + 2 >= frames.length)
-                stop();
-            render();
-        }, 800 / parseFloat(speed.value));
-        render();
-    };
-    speed.onchange = () => { if (timer)
-        play(); };
-    el('play').onclick = () => { if (timer) {
-        stop();
-        render();
-    }
-    else
-        play(); };
-    el('record').onclick = () => state.active ? actions.stop() : actions.start(input.value.trim(), +el('limit').value);
-    input.oninput = () => actions.clear();
-    target.onchange = () => actions.select(target.value);
-    el('clear').onclick = () => actions.clear();
-    el('close').onclick = () => actions.close();
-    el('side').onclick = () => { host.style.left = host.style.left ? '' : '12px'; host.style.right = host.style.left ? 'auto' : ''; };
-    root.addEventListener('keydown', event => { event.stopPropagation(); if (event.key === 'Escape')
-        actions.close(); });
-    root.addEventListener('keyup', event => event.stopPropagation());
-    return {
-        configure(items, id, names) {
-            target.replaceChildren(...items.map(item => option(item.label, item.id)));
-            target.value = id;
-            el('names').replaceChildren(...names.map(name => option(name, name)));
-            input.value = names[0] ?? '';
-        },
-        update(next) { if (state?.history !== next.history) {
-            stop();
-            selected = undefined;
-        } state = next; render(); },
-        dispose() { stop(); host.remove(); }
-    };
+    <details><summary>${t("値・実行ブロック・累計", "Value, block and totals")}</summary><pre id="detail"></pre></details>
+    <small>${t("比較は明示イベントのみ。再生は記録の閲覧です。次の実行・対象変更・閉じる操作で消去します。", "Only explicit comparisons count. Replay never runs code. Next run, change of selection or close clears history.")}</small></main>`;
+	const el = (id) => root.getElementById(id);
+	const input = el("name"), target = el("target"), list = el("events");
+	const slider = el("seek"), speed = el("speed");
+	const option = (text, value) => {
+		const item = doc.createElement("option");
+		item.value = value;
+		item.textContent = text;
+		return item;
+	};
+	let state, selected, timer;
+	let shown;
+	const stop = () => {
+		if (timer !== void 0) clearInterval(timer);
+		timer = void 0;
+	};
+	const label = (row) => {
+		const e = row.event;
+		const diff = e.diff;
+		return [
+			e.sequence,
+			labels[e.op] || e.op,
+			diff?.opcode,
+			e.path,
+			diff?.indices?.join(" ↔ "),
+			e.error?.code
+		].filter(Boolean).join("  ");
+	};
+	function showValue(row) {
+		const container = el("values");
+		container.replaceChildren();
+		if (!row || row.value === void 0) {
+			container.textContent = "—";
+			return;
+		}
+		const value = row.value;
+		if (!Array.isArray(value) || !value.length) {
+			const pre = doc.createElement("pre");
+			pre.textContent = JSON.stringify(value, null, 2).slice(0, 3e3);
+			container.append(pre);
+			return;
+		}
+		const focus = row.event.diff?.indices ?? [];
+		const index = /^\$\[(\d+)\]/.exec(row.event.path || "");
+		const active = new Set(index ? [Number(index[1])] : focus);
+		const first = Math.min(Math.max(0, (Array.from(active)[0] ?? 0) - 3), Math.max(0, value.length - 64));
+		const part = value.slice(first, first + 64);
+		const max = Math.max(1, ...part.map((n) => typeof n === "number" ? Math.abs(n) : 0));
+		part.forEach((item, i) => {
+			const cell = doc.createElement("div"), key = first + i;
+			cell.className = "cell" + (active.has(key) ? " active" : "");
+			const text = JSON.stringify(item);
+			cell.title = text;
+			cell.textContent = text.slice(0, 30);
+			if (typeof item === "number") {
+				const bar = doc.createElement("i");
+				bar.style.height = Math.round(44 * Math.abs(item) / max) + "px";
+				cell.append(bar);
+			}
+			cell.append(doc.createTextNode("\n[" + key + "]"));
+			container.append(cell);
+		});
+		const mark = container.querySelector(".active");
+		container.scrollLeft = mark ? mark.offsetLeft - container.offsetLeft - 90 : 0;
+		if (part.length < value.length) container.append(doc.createTextNode("… / " + value.length));
+	}
+	const render = () => {
+		const { frames, counts, dropped } = state.history;
+		const last = frames.length - 1;
+		const cursor = !frames.length || selected === void 0 ? last : Math.max(0, frames.findIndex((r) => r.event.sequence === selected));
+		const row = frames[cursor];
+		if (!row) stop();
+		el("record").textContent = state.active ? t("記録終了", "End recording") : t("記録開始", "Record");
+		el("record").toggleAttribute("data-on", state.active);
+		el("record").disabled = !state.active && (!state.available || !input.value.trim() || !target.value);
+		input.disabled = el("limit").disabled = state.active;
+		el("hint").textContent = !state.available ? t("対応する構造化データ拡張を読み込んでください。", "Load a compatible Structured Data extension.") : state.active ? t("緑の旗で実行。記録終了は作品を止めません。", "Run with the green flag. Ending recording does not stop the project.") : t("データ名を選び、記録開始後に緑の旗を押します。", "Select a name, start recording, then click the green flag.");
+		el("status").textContent = timer ? t("再生中", "Replaying") : selected !== void 0 ? t("履歴", "History") : state.waiting ? t("次の実行を待機中", "Waiting for next run") : state.active ? t("記録中", "Live") : t("停止中", "Stopped");
+		el("time").textContent = t("経過 ", "Elapsed ") + Math.round(row?.elapsed ?? state.elapsed) + " ms";
+		const stats = el("stats");
+		stats.replaceChildren();
+		for (const [key, value] of Object.entries(row?.counts ?? counts)) {
+			const box = doc.createElement("div"), b = doc.createElement("b");
+			b.textContent = String(value);
+			box.append(labels[key] || key, b);
+			stats.append(box);
+		}
+		el("op").textContent = row ? label(row) : "";
+		if (row !== shown) {
+			showValue(row);
+			shown = row;
+		}
+		const found = actions.highlight(row?.event.blockId);
+		el("warning").textContent = [dropped ? t("上限により除外 ", "Discarded ") + dropped : "", row?.event.blockId && !found ? t("対象のコードを開いてください", "Open the target code to see the block") : ""].filter(Boolean).join(" · ");
+		el("detail").textContent = JSON.stringify({
+			block: row?.event.blockId,
+			thread: row?.event.threadId,
+			catalog: row?.event.catalog,
+			totals: counts,
+			value: row?.value
+		}, null, 2).slice(0, 12e3);
+		slider.max = String(Math.max(last, 0));
+		slider.value = String(Math.max(cursor, 0));
+		slider.disabled = last < 1;
+		el("step").textContent = cursor + 1 + " / " + frames.length;
+		el("prev").disabled = cursor < 1;
+		el("next").disabled = cursor >= last;
+		el("play").disabled = last < 1;
+		el("play").textContent = timer ? t("一時停止", "Pause") : t("再生", "Play");
+		const first = Math.max(0, Math.min(cursor - 20, last - 59));
+		list.replaceChildren(...frames.slice(first, first + 60).map((r, i) => option(label(r), String(first + i))));
+		list.selectedIndex = cursor - first;
+	};
+	const seek = (i) => {
+		stop();
+		selected = state.history.frames[i]?.event.sequence;
+		render();
+	};
+	slider.oninput = () => seek(+slider.value);
+	list.onchange = () => seek(+list.value);
+	el("prev").onclick = () => seek(+slider.value - 1);
+	el("next").onclick = () => seek(+slider.value + 1);
+	el("end").onclick = () => seek(-1);
+	const play = () => {
+		stop();
+		if (+slider.value === state.history.frames.length - 1) seek(0);
+		timer = setInterval(() => {
+			const frames = state.history.frames;
+			selected = frames[+slider.value + 1]?.event.sequence;
+			if (+slider.value + 2 >= frames.length) stop();
+			render();
+		}, 800 / parseFloat(speed.value));
+		render();
+	};
+	speed.onchange = () => {
+		if (timer) play();
+	};
+	el("play").onclick = () => {
+		if (timer) {
+			stop();
+			render();
+		} else play();
+	};
+	el("record").onclick = () => state.active ? actions.stop() : actions.start(input.value.trim(), +el("limit").value);
+	input.oninput = () => actions.clear();
+	target.onchange = () => actions.select(target.value);
+	el("clear").onclick = () => actions.clear();
+	el("close").onclick = () => actions.close();
+	el("side").onclick = () => {
+		host.style.left = host.style.left ? "" : "12px";
+		host.style.right = host.style.left ? "auto" : "";
+	};
+	root.addEventListener("keydown", (event) => {
+		event.stopPropagation();
+		if (event.key === "Escape") actions.close();
+	});
+	root.addEventListener("keyup", (event) => event.stopPropagation());
+	return {
+		configure(items, id, names) {
+			target.replaceChildren(...items.map((item) => option(item.label, item.id)));
+			target.value = id;
+			el("names").replaceChildren(...names.map((name) => option(name, name)));
+			input.value = names[0] ?? "";
+		},
+		update(next) {
+			if (state?.history !== next.history) {
+				stop();
+				selected = void 0;
+			}
+			state = next;
+			render();
+		},
+		dispose() {
+			stop();
+			host.remove();
+		}
+	};
 }
+export { mountPlayback };
