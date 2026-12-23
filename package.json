@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-structured-data-visualizer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Render JSON data as d3-based SVG charts, sparklines, outlines and statistics in TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",

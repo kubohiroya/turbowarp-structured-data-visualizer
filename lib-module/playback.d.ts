@@ -31,6 +31,7 @@ interface State {
     elapsed: number;
 }
 interface Actions {
+    hosted?: boolean;
     start(name: string, limit: number): void;
     stop(): void;
     clear(): void;
@@ -44,6 +45,7 @@ export declare function mountPlayback(host: HTMLElement, ja: boolean, actions: A
         label: string;
     }[], id: string, names: string[]): void;
     update(next: State): void;
+    suspend(): void;
     dispose(): void;
 };
 export {};
