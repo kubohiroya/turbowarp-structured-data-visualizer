@@ -76,6 +76,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
     <option value="0">${t('集計のみ','Counts only')}</option></select><button id="clear">${t('消去','Clear')}</button></div>
     <small id="hint"></small><div class="line"><span id="status" role="status" aria-live="polite"></span><span class="grow"></span><small id="time"></small></div>
     <label id="stage-option" hidden><input id="stage" type="checkbox"> ${t('配列をステージにも表示','Show array on stage')}</label>
+    <small id="stage-help" hidden>${t('実行画面が隠れるときは観察をタブで表示し、会話の「ステージ」を押します。','If the run view is hidden, dock the inspector in a tab and choose Stage in the guide.')}</small>
     <div id="stats" class="stats"></div><div id="op"></div><div id="values"></div>
     <div class="line"><input id="seek" class="grow" type="range" min="0" value="0" aria-label="${t('履歴の位置','Seek')}"><output id="step"></output></div>
     <div class="controls"><button id="prev" aria-label="${t('前の操作','Previous')}">◀</button>
@@ -231,6 +232,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
     }
     el('op').textContent=row?label(row):'';
     if(row!==shown||(!row&&shownEmpty!==feedback.empty)){showValue(row,feedback.empty);shown=row;shownEmpty=feedback.empty}
+    el('stage-help').hidden=!stage.checked;
     if(!stage.checked||!row)unmount();
     else if(mirror&&row!==mirrored){
       try{mirror.display(row,actions.bounds?.(row.event));mirrored=row}
