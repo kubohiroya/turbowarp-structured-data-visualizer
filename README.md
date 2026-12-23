@@ -24,7 +24,7 @@ The extension runs in the sandbox with no network, storage or DOM access. Use 1â
 
 ## Development
 
-Use Node.js 24 or later and pnpm 11.28.8. Run `pnpm install --frozen-lockfile`, then `pnpm check`. Load `dist/structured-data-visualizer.js` as a custom extension. The versioned package identifier for this build is `@kubohiroya/turbowarp-structured-data-visualizer@0.2.0`. Only a matching release tag triggers the npm trusted-publishing workflow. No experiment libraries ship in the extension.
+Use Node.js 24 or later and pnpm 11.28.8. Run `pnpm install --frozen-lockfile`, then `pnpm check`. Load `dist/structured-data-visualizer.js` as a custom extension. The versioned package identifier for this build is `@kubohiroya/turbowarp-structured-data-visualizer@0.3.0`. The release workflow uses npm trusted publishing for matching tags and the explicitly named release commit. No experiment libraries ship in the extension.
 
 ## Block reference
 
