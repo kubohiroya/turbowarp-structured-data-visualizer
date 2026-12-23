@@ -14,6 +14,7 @@ interface State {
   elapsed:number;
 }
 interface Actions {
+  hosted?:boolean;
   start(name:string, limit:number):void;
   stop():void;
   clear():void;
@@ -53,8 +54,8 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
   const t=(jp:string,en:string)=>ja?jp:en;
   const labels:Record<string,string>=ja ? {snapshot:'初期値',read:'読取',write:'書込',swap:'交換',compare:'明示比較',
     insert:'挿入',delete:'削除',failed:'失敗',step:'ステップ',mark:'目印'} : {compare:'explicit cmp'};
-  const title=t('操作履歴','Operation history');
-  host.setAttribute('role','dialog');
+  const title=actions.hosted?t('データ構造の観察','Data Structure Inspector'):t('操作履歴','Operation history');
+  host.setAttribute('role',actions.hosted?'region':'dialog');
   host.setAttribute('aria-label',title);
   // Only static translations are interpolated. All project text is inserted as textContent.
   root.innerHTML=`<style>${styles}</style><header><strong>${title}</strong>
@@ -75,6 +76,55 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
     <select id="events" size="5" aria-label="${title}"></select><small id="warning"></small>
     <details><summary>${t('値・実行ブロック・累計','Value, block and totals')}</summary><pre id="detail"></pre></details>
     <small>${t('比較は明示イベントのみ。再生は記録の閲覧です。次の実行・対象変更・閉じる操作で消去します。','Only explicit comparisons count. Replay never runs code. Next run, change of selection or close clears history.')}</small></main>`;
+  if(actions.hosted){
+    root.querySelector('header')?.remove();
+    const css=doc.createElement('style');
+    css.textContent=`
+      :host{position:static;display:block;width:100%;flex:1;min-height:0;max-height:none;box-shadow:none;border:0;border-radius:0}
+      [hidden]{display:none!important}.line,.controls{flex-wrap:wrap}.line .grow{flex:1 1 90px}
+      nav{display:flex;gap:4px;border-bottom:1px solid #cad8e6}
+      nav button{flex:1;border:none;border-radius:6px 6px 0 0}
+      [aria-selected=true]{background:#e1effc;color:#14487c;box-shadow:inset 0 -3px #2567ab}
+      .stats{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
+      .stats b{font-size:22px} #values{min-height:120px}
+    `;
+    root.append(css);
+    const tabs=doc.createElement('nav');
+    tabs.setAttribute('role','tablist');
+    tabs.setAttribute('aria-label',title);
+    const panels=['values','events','stats'].map(id=>root.getElementById(id)!);
+    const labels=[t('データ','Data'),t('履歴','History'),t('計測','Metrics')];
+    const activate=(index:number)=>{
+      panels.forEach((panel,i)=>{
+        panel.hidden=i!==index;
+        const tab=tabs.children[i] as HTMLButtonElement;
+        tab.tabIndex=i===index?0:-1;
+        tab.setAttribute('aria-selected',String(i===index));
+      });
+    };
+    panels.forEach((panel,i)=>{
+      const tab=doc.createElement('button');
+      tab.id='tab-'+panel.id;
+      tab.textContent=labels[i]!;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls',panel.id);
+      panel.setAttribute('aria-labelledby',tab.id);
+      tab.onclick=()=>activate(i);
+      tab.onkeydown=e=>{
+        if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+        e.preventDefault();
+        const next=e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowRight'?1:2))%3;
+        activate(next);(tabs.children[next] as HTMLElement).focus();
+      };
+      tabs.append(tab);
+    });
+    root.getElementById('op')!.before(tabs);
+    tabs.after(...panels);
+    activate(0);
+    root.querySelector('main > small:last-child')!.textContent=t(
+      '比較は明示イベントのみ。再生では作品は変わりません。次の実行・対象変更で履歴を消去します。',
+      'Only explicit comparisons count. Replay leaves the project unchanged. A new run or selection clears history.');
+  }
   const el=<T extends HTMLElement=HTMLButtonElement>(id:string)=>root.getElementById(id) as T;
   const input=el<HTMLInputElement>('name'),target=el<HTMLSelectElement>('target'),list=el<HTMLSelectElement>('events');
   const slider=el<HTMLInputElement>('seek'),speed=el<HTMLSelectElement>('speed');
@@ -169,8 +219,8 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
   input.oninput=()=>actions.clear();
   target.onchange=()=>actions.select(target.value);
   el('clear').onclick=()=>actions.clear();
-  el('close').onclick=()=>actions.close();
-  el('side').onclick=()=>{host.style.left=host.style.left?'':'12px';host.style.right=host.style.left?'auto':''};
+  if(!actions.hosted)el('close').onclick=()=>actions.close();
+  if(!actions.hosted)el('side').onclick=()=>{host.style.left=host.style.left?'':'12px';host.style.right=host.style.left?'auto':''};
   root.addEventListener('keydown',event=>{event.stopPropagation();if((event as KeyboardEvent).key==='Escape') actions.close()});
   root.addEventListener('keyup',event=>event.stopPropagation());
   return {
@@ -179,6 +229,7 @@ export function mountPlayback(host:HTMLElement, ja:boolean, actions:Actions) {
       el('names').replaceChildren(...names.map(name=>option(name,name)));input.value=names[0]??'';
     },
     update(next:State){if(state?.history!==next.history){stop();selected=undefined}state=next;render()},
+    suspend(){stop()},
     dispose(){stop();host.remove()}
   };
 }

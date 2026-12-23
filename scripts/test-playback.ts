@@ -34,6 +34,25 @@ try {
   assert.equal(await page.locator('#panel').getAttribute('data-block'),'block2');
   await page.locator('#close').click();
   assert.equal(await page.locator('#panel').count(),0);
+  await page.setViewportSize({width:320,height:550});
+  await page.setContent('<div id="panel"></div>');
+  await page.evaluate(async url => {
+    const {mountPlayback} = await import(url) as typeof import('../src/playback.ts');
+    const view = mountPlayback(document.getElementById('panel')!, false, {
+      hosted:true, select() {}, start() {}, stop() {}, clear() {}, close() {}, highlight() {return false;}
+    });
+    view.configure([{id:'s', label:'stage'}],'s',['a']);
+    view.update({history:{frames:[], counts:{read:7}, dropped:0}, available:false, active:false, elapsed:2});
+  }, 'data:text/javascript;base64,' + source.toString('base64'));
+  assert.equal(await page.locator('#side,#close').count(),0);
+  assert.equal(await page.getByRole('tab').count(),3);
+  await page.getByRole('tab',{name:'History'}).click();
+  assert.ok(await page.locator('#events').isVisible());
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await page.locator('#stats').isVisible());
+  assert.equal(await page.locator('#stats').textContent(),'read7');
+  assert.equal(await page.locator('#record').isDisabled(),true);
+  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
 } finally {
   await browser.close();
 }
