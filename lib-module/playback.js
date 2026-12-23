@@ -63,8 +63,30 @@ export function mountPlayback(host, ja, actions) {
       [aria-selected=true]{background:#e1effc;color:#14487c;box-shadow:inset 0 -3px #2567ab}
       .stats{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
       .stats b{font-size:22px} #values{min-height:120px}
+      #project{justify-self:end;font-size:13px}
+      :host([data-projecting]) :is(.line:not(:has(#status)),.controls,#hint,details,main>small:last-child){display:none}
+      :host([data-projecting]) :is(.cell,#op,#events,nav button){font-size:clamp(18px,2vw,32px)}
+      :host([data-projecting]) .stats b{font-size:32px}
+      .cell.active::before{content:'◆ ';font-size:.7em}
+      @media(prefers-color-scheme:dark){
+        :host{background:#202834;color:#eff5fc}
+        button,select,input,.stats div,#values{background:#303d4d;color:#eff5fc}
+        small,summary,.stats b{color:#dce8f7}#status{color:#7be5c9}#warning{color:#ffbf88}
+        .cell{color:#18395a}
+      }
     `;
         root.append(css);
+        const project = doc.createElement('button');
+        project.type = 'button';
+        project.id = 'project';
+        project.setAttribute('aria-pressed', 'false');
+        project.textContent = t('投影用に拡大', 'Project view');
+        project.onclick = () => {
+            const large = host.toggleAttribute('data-projecting');
+            project.setAttribute('aria-pressed', String(large));
+            project.textContent = large ? t('操作部を戻す', 'Restore controls') : t('投影用に拡大', 'Project view');
+        };
+        root.querySelector('main').prepend(project);
         const tabs = doc.createElement('nav');
         tabs.setAttribute('role', 'tablist');
         tabs.setAttribute('aria-label', title);
@@ -169,10 +191,13 @@ export function mountPlayback(host, ja, actions) {
         el('record').toggleAttribute('data-on', state.active);
         el('record').disabled = !state.active && (!state.available || !input.value.trim() || !target.value);
         input.disabled = el('limit').disabled = state.active;
-        el('hint').textContent = !state.available ? t('対応する構造化データ拡張を読み込んでください。', 'Load a compatible Structured Data extension.') :
+        el('hint').textContent = !state.available ? t('拡張機能の追加から「構造化データ」を読み込み、データ名を選んでください。', 'Use Add Extension to load Structured Data, then choose a name.') :
             state.active ? t('緑の旗で実行。記録終了は作品を止めません。', 'Run with the green flag. Ending recording does not stop the project.') :
                 t('データ名を選び、記録開始後に緑の旗を押します。', 'Select a name, start recording, then click the green flag.');
         el('status').textContent = timer ? t('再生中', 'Replaying') : selected !== undefined ? t('履歴', 'History') : state.waiting ? t('次の実行を待機中', 'Waiting for next run') : state.active ? t('記録中', 'Live') : t('停止中', 'Stopped');
+        if (actions.hosted && state.active && (timer || selected !== undefined)) {
+            el('status').textContent += ' · ' + (state.waiting ? t('次の実行を待機中', 'Waiting for next run') : t('記録中', 'Live'));
+        }
         el('time').textContent = t('経過 ', 'Elapsed ') + Math.round(row?.elapsed ?? state.elapsed) + ' ms';
         const stats = el('stats');
         stats.replaceChildren();

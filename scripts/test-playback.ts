@@ -51,6 +51,11 @@ try {
   await page.keyboard.press('ArrowRight');
   assert.ok(await page.locator('#stats').isVisible());
   assert.equal(await page.locator('#stats').textContent(),'read7');
+  await page.locator('#project').click();
+  assert.equal(await page.locator('#record').isVisible(),false);
+  assert.equal(await page.locator('#stats').isVisible(),true);
+  await page.locator('#project').click();
+  assert.equal(await page.locator('#record').isVisible(),true);
   assert.equal(await page.locator('#record').isDisabled(),true);
   assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
 } finally {
