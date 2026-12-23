@@ -1,3 +1,74 @@
+// src/stage.ts
+function stageWindow(row, bounds) {
+	if (!Array.isArray(row.value) || !row.value.length) return [];
+	const values = row.value;
+	const path = /^\$\[(\d+)\]/.exec(row.event.path ?? "");
+	const indices = row.event.diff?.indices;
+	const focus = (path ? [Number(path[1])] : Array.isArray(indices) ? indices : []).filter((i) => Number.isInteger(i) && i >= 0 && i < values.length);
+	const first = Math.min(Math.max(0, (focus[0] ?? 0) - 4), Math.max(0, values.length - 10));
+	return values.slice(first, first + 10).map((value, n) => {
+		const i = n + first;
+		const fixed = bounds && "end" in bounds && i > bounds.end;
+		const excluded = bounds && "low" in bounds && (i < bounds.low || i > bounds.high);
+		return {
+			i,
+			state: focus.includes(i) ? "active" : fixed ? "fixed" : excluded ? "excluded" : "candidate",
+			text: typeof value === "string" ? value : JSON.stringify(value) ?? "—"
+		};
+	});
+}
+function stageView(renderer, doc, ja, region) {
+	const box = doc.createElement("div");
+	box.dataset.twInspector = "array";
+	let mounted = false;
+	function clear() {
+		if (mounted) renderer.removeOverlay(box);
+		mounted = false;
+		box.replaceChildren();
+	}
+	function display(row, bounds) {
+		const cells = stageWindow(row, bounds);
+		if (!cells.length) {
+			clear();
+			return;
+		}
+		const [w = 480, h = 360] = renderer.getNativeSize?.() ?? [];
+		const width = region?.width ?? Math.min(w - 16, 464);
+		box.style.cssText = `position:absolute;left:${region?.x ?? -width / 2}px;top:${-(region?.y ?? h / 2 - 8)}px;width:${width}px;
+      pointer-events:none;box-sizing:border-box;padding:7px;border-radius:9px;background:#132f4cf5;color:white;
+      font:600 12px/1.4 system-ui,sans-serif;overflow:hidden;text-align:left`;
+		const counts = row.counts;
+		const range = !bounds ? "" : "low" in bounds ? `low ${bounds.low} · mid ${bounds.mid} · high ${bounds.high}` : (ja ? "確定 " : "Fixed ") + Math.max(0, row.value.length - bounds.end - 1);
+		const head = doc.createElement("div");
+		head.textContent = `#${row.event.sequence}   ${range}    ${ja ? "読取" : "Reads"} ${counts.read ?? 0}   ${ja ? "交換" : "Swaps"} ${counts.swap ?? 0}`;
+		const strip = doc.createElement("div");
+		strip.style.cssText = "display:flex;gap:3px;margin-top:4px;text-align:center";
+		for (const cell of cells) {
+			const node = doc.createElement("div");
+			node.dataset.state = cell.state;
+			const bg = {
+				active: "#ffd369",
+				fixed: "#77e0c5",
+				excluded: "#bcc9d7",
+				candidate: "#fff"
+			}[cell.state];
+			node.style.cssText = `flex:1;min-width:0;color:#12304c;background:${bg};border-radius:5px;padding:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis`;
+			const index = doc.createElement("small");
+			index.textContent = "[" + cell.i + "]" + (cell.state === "fixed" ? " ✓" : cell.state === "excluded" ? " ×" : "");
+			node.append(index, doc.createElement("br"), doc.createTextNode(cell.text.slice(0, 32)));
+			strip.append(node);
+		}
+		box.replaceChildren(head, strip);
+		if (!mounted) {
+			renderer.addOverlay(box, "scale-centered");
+			mounted = true;
+		}
+	}
+	return {
+		display,
+		clear
+	};
+}
 // src/playback.ts
 var styles = `
 :host{all:initial;position:fixed;right:14px;top:64px;z-index:9999;width:min(390px,96vw);color:#192b40;background:white;
@@ -53,6 +124,7 @@ function mountPlayback(host, ja, actions) {
     <option value="1000">${t("履歴 1,000件", "1,000 events")}</option><option value="100">${t("履歴 100件", "100 events")}</option>
     <option value="0">${t("集計のみ", "Counts only")}</option></select><button id="clear">${t("消去", "Clear")}</button></div>
     <small id="hint"></small><div class="line"><span id="status"></span><span class="grow"></span><small id="time"></small></div>
+    <label id="stage-option" hidden><input id="stage" type="checkbox"> ${t("配列をステージにも表示", "Show array on stage")}</label>
     <div id="stats" class="stats"></div><div id="op"></div><div id="values"></div>
     <div class="line"><input id="seek" class="grow" type="range" min="0" value="0" aria-label="${t("履歴の位置", "Seek")}"><output id="step"></output></div>
     <div class="controls"><button id="prev" aria-label="${t("前の操作", "Previous")}">◀</button>
@@ -155,7 +227,16 @@ function mountPlayback(host, ja, actions) {
 		return item;
 	};
 	let state, selected, timer;
+	const mirror = actions.renderer ? stageView(actions.renderer, doc, ja) : void 0;
+	const stage = el("stage");
+	el("stage-option").hidden = !mirror;
+	stage.onchange = () => render();
 	let shown;
+	let mirrored;
+	function unmount() {
+		mirror?.clear();
+		mirrored = void 0;
+	}
 	const stop = () => {
 		if (timer !== void 0) clearInterval(timer);
 		timer = void 0;
@@ -236,6 +317,15 @@ function mountPlayback(host, ja, actions) {
 		if (row !== shown) {
 			showValue(row);
 			shown = row;
+		}
+		if (!stage.checked || !row) unmount();
+		else if (mirror && row !== mirrored) try {
+			mirror.display(row, actions.bounds?.(row.event));
+			mirrored = row;
+		} catch {
+			unmount();
+			stage.checked = false;
+			el("stage-option").hidden = true;
 		}
 		const found = actions.highlight(row?.event.blockId);
 		el("warning").textContent = [dropped ? t("上限により除外 ", "Discarded ") + dropped : "", row?.event.blockId && !found ? t("対象のコードを開いてください", "Open the target code to see the block") : ""].filter(Boolean).join(" · ");
@@ -327,11 +417,13 @@ function mountPlayback(host, ja, actions) {
 		},
 		suspend() {
 			stop();
+			unmount();
 		},
 		dispose() {
 			stop();
+			unmount();
 			host.remove();
 		}
 	};
 }
-export { mountPlayback };
+export { mountPlayback, stageView };
