@@ -32,6 +32,12 @@ interface State {
     available: boolean;
     elapsed: number;
 }
+interface TargetItem {
+    id: string;
+    label: string;
+    /** The costume or backdrop on show now. Read again each time the list opens. */
+    icon?(): string | undefined;
+}
 interface Actions {
     renderer?: StageRenderer;
     bounds?(event: object): Bounds | undefined;
@@ -45,10 +51,7 @@ interface Actions {
     highlight(id?: string): boolean;
 }
 export declare function mountPlayback(host: HTMLElement, ja: boolean, actions: Actions): {
-    configure(items: {
-        id: string;
-        label: string;
-    }[], id: string, names: string[]): void;
+    configure(items: TargetItem[], id: string, names: string[]): void;
     update(next: State): void;
     suspend(): void;
     dispose(): void;

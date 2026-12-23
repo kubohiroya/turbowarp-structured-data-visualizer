@@ -104,7 +104,16 @@ button:disabled,input:disabled,select:disabled{opacity:.52;cursor:default}
 header button{background:transparent;border:none;padding:3px 7px}
 #record{background:#006955;color:white;border-color:transparent;padding:7px 13px}
 #record[data-on]{background:#b23334}
-.selection{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}.selection label{display:grid;gap:3px;min-width:0;font-weight:600;font-size:12px}.selection :is(select,input){width:100%;font-size:14px;font-weight:400}
+.selection{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}.selection>*{display:grid;gap:3px;align-content:start;min-width:0;font-weight:600;font-size:12px}.selection :is(#target,input){width:100%;min-height:35px;font-size:14px;font-weight:400}
+.picker{position:relative}#target{display:flex;align-items:center;gap:7px;padding:4px 8px;text-align:start}
+#target::after{content:'';flex:none;width:7px;height:7px;margin:-4px 3px 0 auto;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.icon{flex:none;width:24px;height:24px}.icon img{display:block;width:24px;height:24px;object-fit:contain;background:white;border-radius:4px;box-shadow:0 0 0 1px #c3d0dd}
+.caption{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#targets{position:absolute;top:calc(100% + 3px);left:0;z-index:3;min-width:100%;max-width:min(320px,80vw);max-height:280px;overflow:auto;padding:4px;
+background:white;border:1px solid #aec0d2;border-radius:7px;box-shadow:0 6px 20px #0f254440;font-size:14px;font-weight:400}
+#targets[hidden]{display:none}[role=option]{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:5px;cursor:pointer}
+[role=option][data-active]{background:#d9f2fb;color:#12395b}[role=option][aria-selected=true]{font-weight:600}
+[role=option][aria-selected=true]::after{content:'✓';margin-inline-start:auto}
 #status{font-weight:600;color:#006955}#op{font-weight:650;overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);font-size:12px}
 .stats div{background:#eef4fa;color:#30475f;text-align:center;border-radius:6px;padding:5px}
@@ -142,7 +151,9 @@ function mountPlayback(host, ja, actions) {
 	root.innerHTML = `<style>${styles}</style><header><strong>${title}</strong>
     <button id="side" aria-label="${t("左右に移動", "Switch side")}">↔</button>
     <button id="close" aria-label="${t("閉じて消去", "Close and discard")}">✕</button></header>
-    <main><div class="selection"><label for="target">${t("対象（スプライト・ステージ）", "Target (sprite or stage)")}<select id="target"></select></label>
+    <main><div class="selection"><div><span id="target-label">${t("対象（スプライト・ステージ）", "Target (sprite or stage)")}</span>
+    <div class="picker"><button type="button" id="target" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="targets" aria-labelledby="target-label target-caption"></button>
+    <div id="targets" role="listbox" aria-labelledby="target-label" hidden></div></div></div>
     <label for="name">${t("データ名", "Data name")}<input id="name" list="names" autocomplete="off" placeholder="${t("データ名", "Data name")}"></label><datalist id="names"></datalist></div>
     <div class="line"><button id="record"></button><select class="grow" id="limit" aria-label="${t("履歴の上限", "History limit")}">
     <option value="1000">${t("履歴 1,000件", "1,000 events")}</option><option value="100">${t("履歴 100件", "100 events")}</option>
@@ -167,33 +178,23 @@ function mountPlayback(host, ja, actions) {
       [hidden]{display:none!important}.line,.controls{flex-wrap:wrap}.line .grow{flex:1 1 90px}
       nav{display:flex;gap:4px;border-bottom:1px solid #cad8e6}
       nav button{flex:1;border:none;border-radius:6px 6px 0 0}
-      [aria-selected=true]{background:#e1effc;color:#14487c;box-shadow:inset 0 -3px #2567ab}
+      nav [aria-selected=true]{background:#e1effc;color:#14487c;box-shadow:inset 0 -3px #2567ab}
       .stats{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
-      .stats b{font-size:22px} #values{min-height:120px}
-      #project{justify-self:end;font-size:13px}
-      :host([data-projecting]) :is(.line:not(:has(#status)),.selection,.controls,#hint,details,main>small:last-child){display:none}
-      :host([data-projecting]) :is(.cell,#op,#events,nav button){font-size:clamp(18px,2vw,32px)}
-      :host([data-projecting]) .stats b{font-size:32px}
+      #values{min-height:120px}
+      /* A wide panel, such as a window opened on a projector, shows the data in larger text. */
+      :host{container-type:inline-size}
+      :is(.cell,#op,#events,nav button){font-size:clamp(14px,2cqi,32px)}
+      .stats b{font-size:clamp(22px,2.4cqi,40px)}
       .cell.active::before{content:'◆ ';font-size:.7em}
       @media(prefers-color-scheme:dark){
         :host{background:#202834;color:#eff5fc}
-        button,select,input,.stats div,#values{background:#303d4d;color:#eff5fc}
+        button,select,input,.stats div,#values,#targets{background:#303d4d;color:#eff5fc}
+        [role=option][data-active]{background:#47607c;color:white}
         small,summary,.stats b{color:#dce8f7}#status{color:#7be5c9}#warning{color:#ffbf88}
         .cell{color:#18395a}
       }
     `;
 		root.append(css);
-		const project = doc.createElement("button");
-		project.type = "button";
-		project.id = "project";
-		project.setAttribute("aria-pressed", "false");
-		project.textContent = t("投影用に拡大", "Project view");
-		project.onclick = () => {
-			const large = host.toggleAttribute("data-projecting");
-			project.setAttribute("aria-pressed", String(large));
-			project.textContent = large ? t("操作部を戻す", "Restore controls") : t("投影用に拡大", "Project view");
-		};
-		root.querySelector("main").prepend(project);
 		const tabs = doc.createElement("nav");
 		tabs.setAttribute("role", "tablist");
 		tabs.setAttribute("aria-label", title);
@@ -243,13 +244,110 @@ function mountPlayback(host, ja, actions) {
 		root.querySelector("main > small:last-child").textContent = t("比較は明示イベントのみ。再生では作品は変わりません。次の実行・対象変更で履歴を消去します。", "Only explicit comparisons count. Replay leaves the project unchanged. A new run or selection clears history.");
 	}
 	const el = (id) => root.getElementById(id);
-	const input = el("name"), target = el("target"), list = el("events");
+	const input = el("name"), target = el("target"), targetList = el("targets"), list = el("events");
 	const slider = el("seek"), speed = el("speed");
 	const option = (text, value) => {
 		const item = doc.createElement("option");
 		item.value = value;
 		item.textContent = text;
 		return item;
+	};
+	let targets = [], targetId = "", activeTarget = -1, typed = "", typedAt = 0;
+	const iconOf = (item) => {
+		const box = doc.createElement("span");
+		box.className = "icon";
+		const source = item?.icon?.();
+		if (source) {
+			const image = doc.createElement("img");
+			image.alt = "";
+			image.src = source;
+			image.onerror = () => image.remove();
+			box.append(image);
+		}
+		return box;
+	};
+	const captionOf = (item) => {
+		const text = doc.createElement("span");
+		text.className = "caption";
+		text.textContent = item?.label ?? "";
+		return text;
+	};
+	const showTarget = () => {
+		const item = targets.find(({ id }) => id === targetId);
+		const caption = captionOf(item);
+		caption.id = "target-caption";
+		target.replaceChildren(...item?.icon ? [iconOf(item)] : [], caption);
+	};
+	const activateTarget = (index) => {
+		activeTarget = Math.max(0, Math.min(index, targets.length - 1));
+		Array.from(targetList.children).forEach((node, i) => node.toggleAttribute("data-active", i === activeTarget));
+		const node = targetList.children[activeTarget];
+		target.setAttribute("aria-activedescendant", node?.id ?? "");
+		node?.scrollIntoView?.({ block: "nearest" });
+	};
+	const closeTargets = () => {
+		targetList.hidden = true;
+		targetList.replaceChildren();
+		target.setAttribute("aria-expanded", "false");
+		target.removeAttribute("aria-activedescendant");
+	};
+	const chooseTarget = (index) => {
+		const item = targets[index];
+		closeTargets();
+		if (!item || item.id === targetId) return;
+		targetId = item.id;
+		showTarget();
+		actions.select(item.id);
+	};
+	const openTargets = () => {
+		if (!targets.length) return;
+		showTarget();
+		const icons = targets.some((item) => item.icon);
+		targetList.replaceChildren(...targets.map((item, i) => {
+			const node = doc.createElement("div");
+			node.id = "target-" + i;
+			node.setAttribute("role", "option");
+			node.setAttribute("aria-selected", String(item.id === targetId));
+			node.append(...icons ? [iconOf(item)] : [], captionOf(item));
+			node.onpointermove = () => {
+				if (activeTarget !== i) activateTarget(i);
+			};
+			node.onclick = () => chooseTarget(i);
+			return node;
+		}));
+		targetList.hidden = false;
+		target.setAttribute("aria-expanded", "true");
+		activateTarget(targets.findIndex(({ id }) => id === targetId));
+	};
+	targetList.onpointerdown = (event) => event.preventDefault();
+	target.onblur = closeTargets;
+	target.onclick = () => targetList.hidden ? openTargets() : closeTargets();
+	target.onkeydown = (event) => {
+		const { key } = event;
+		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		const isOpen = !targetList.hidden;
+		if (key === "Tab") return;
+		if (key === "Escape") {
+			if (!isOpen) return;
+			event.stopPropagation();
+			closeTargets();
+		} else if ([
+			"ArrowDown",
+			"ArrowUp",
+			"Home",
+			"End"
+		].includes(key)) {
+			if (!isOpen) openTargets();
+			else activateTarget(key === "Home" ? 0 : key === "End" ? targets.length - 1 : activeTarget + (key === "ArrowDown" ? 1 : -1));
+		} else if (isOpen && (key === "Enter" || key === " ")) chooseTarget(activeTarget);
+		else if (key.length === 1 && key !== " ") {
+			if (!isOpen) openTargets();
+			typed = event.timeStamp - typedAt > 700 ? key : typed + key;
+			typedAt = event.timeStamp;
+			const found = targets.findIndex(({ label }) => label.toLowerCase().startsWith(typed.toLowerCase()));
+			if (found >= 0) activateTarget(found);
+		} else return;
+		event.preventDefault();
 	};
 	let state, selected, timer;
 	const mirror = actions.renderer ? stageView(actions.renderer, doc, ja) : void 0;
@@ -328,11 +426,11 @@ function mountPlayback(host, ja, actions) {
 		if (!row) stop();
 		el("record").textContent = state.active ? t("記録終了", "End recording") : t("記録開始", "Record");
 		el("record").toggleAttribute("data-on", state.active);
-		el("record").disabled = !state.active && (!state.available || !input.value.trim() || !target.value);
+		el("record").disabled = !state.active && (!state.available || !input.value.trim() || !targetId);
 		input.disabled = el("limit").disabled = state.active;
 		const feedback = playbackStatus({
 			available: state.available,
-			target: Boolean(target.value),
+			target: Boolean(targetId),
 			name: Boolean(input.value.trim()),
 			active: state.active,
 			waiting: Boolean(state.waiting),
@@ -430,7 +528,6 @@ function mountPlayback(host, ja, actions) {
 		if (root.activeElement === input) refreshNames();
 	};
 	input.oninput = () => actions.clear();
-	target.onchange = () => actions.select(target.value);
 	el("clear").onclick = () => actions.clear();
 	if (!actions.hosted) el("close").onclick = () => actions.close();
 	if (!actions.hosted) el("side").onclick = () => {
@@ -444,8 +541,10 @@ function mountPlayback(host, ja, actions) {
 	root.addEventListener("keyup", (event) => event.stopPropagation());
 	return {
 		configure(items, id, names) {
-			target.replaceChildren(...items.map((item) => option(item.label, item.id)));
-			target.value = id;
+			closeTargets();
+			targets = items;
+			targetId = items.some((item) => item.id === id) ? id : "";
+			showTarget();
 			setNames(names);
 			input.value = names[0] ?? "";
 		},
