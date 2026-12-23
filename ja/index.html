@@ -11,14 +11,33 @@ code{overflow-wrap:anywhere}a:focus-visible{outline:3px solid currentColor}
 <script type="module" src="https://kubohiroya.github.io/turbowarp-plus-site-header/dist/auto.js"></script>
 </head><body><main>
 <nav><a href="../">English</a></nav>
-<h1>構造化データの可視化</h1><p>0以上の有限の数を1〜64個並べたJSON配列を使います。4096 UTF-16コード単位を超える入力や形式が違う入力では空文字列を返します。</p>
+<h1>構造化データの可視化</h1><p>JSONデータを、d3で描いたSVGグラフ、変数モニター用の文字、統計量に変換します。グラフのブロックは棒・折れ線・面・散布図・ヒストグラム・円・ドーナツ・ヒートマップ・木・ツリーマップ・パック・サンバーストを描きます。入力は65536 UTF-16コード単位、2000点、階層1000節点までです。不正な入力やオプションでは空文字列を返します。データ形式とオプションの一覧は<a href="https://github.com/kubohiroya/turbowarp-structured-data-visualizer#data-shapes">README</a>にあります。</p>
 <p><a href="https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-structured-data-visualizer%2Fsamples%2Farray-bars.sb3">TurboWarpで実行</a> · <a href="https://kubohiroya.github.io/turbowarp-structured-data-visualizer/samples/array-bars.sb3">SB3</a></p>
+<p>グラフ集: <a href="https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-structured-data-visualizer%2Fsamples%2Fchart-gallery.sb3">TurboWarpで実行</a> · <a href="https://kubohiroya.github.io/turbowarp-structured-data-visualizer/samples/chart-gallery.sb3">SB3</a></p>
 <section id="extension-block-reference"><h2>ブロック一覧</h2>
-<nav aria-label="ブロック目次"><a href="#block-arrayBars">文字の棒グラフ</a> · <a href="#block-arraySvg">SVGの棒グラフ</a></nav>
+<nav aria-label="ブロック目次"><a href="#block-arrayBars">文字の棒グラフ</a> · <a href="#block-arraySvg">SVGの棒グラフ</a> · <a href="#block-chartSvg">グラフ</a> · <a href="#block-chartSvgWithOptions">オプション付きグラフ</a> · <a href="#block-svgDataUri">画像URI</a> · <a href="#block-sparkline">スパークライン</a> · <a href="#block-jsonOutline">アウトライン</a> · <a href="#block-arrayStatistic">統計量</a></nav>
 <article id="block-arrayBars" class="block-reference-entry">
 <h3>配列 [VALUES] の棒グラフ</h3><p><code>arrayBars</code> · REPORTER</p>
 <p><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>最大値を8段階の最上段に置き、0は中点で表します。変数に入れると ▂▆▄█ と表示されます。</p></article>
 <article id="block-arraySvg" class="block-reference-entry">
 <h3>配列 [VALUES] の棒グラフのSVG</h3><p><code>arraySvg</code> · REPORTER</p>
 <p><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>0始まりの添字と値を各棒のタイトルに含めたSVG文字列を返します。表示にはSVGに対応した機能を使います。</p></article>
+<article id="block-chartSvg" class="block-reference-entry">
+<h3>[DATA] の [TYPE] グラフのSVG</h3><p><code>chartSvg</code> · REPORTER</p>
+<p><code>TYPE</code> (STRING) · <code>bar</code> · メニュー: <code>bar</code>, <code>line</code>, <code>area</code>, <code>scatter</code>, <code>histogram</code>, <code>pie</code>, <code>donut</code>, <code>heatmap</code>, <code>tree</code>, <code>treemap</code>, <code>pack</code>, <code>sunburst</code><br><code>DATA</code> (STRING) · <code>{"apples":3,"pears":5,"plums":2}</code></p><p>JSONデータをd3でグラフにし、単独で表示できるSVG文字列を返します。各図形のタイトルにラベルと値を含めます。</p></article>
+<article id="block-chartSvgWithOptions" class="block-reference-entry">
+<h3>[DATA] の [TYPE] グラフのSVG（オプション [OPTIONS] ）</h3><p><code>chartSvgWithOptions</code> · REPORTER</p>
+<p><code>TYPE</code> (STRING) · <code>bar</code> · メニュー: <code>bar</code>, <code>line</code>, <code>area</code>, <code>scatter</code>, <code>histogram</code>, <code>pie</code>, <code>donut</code>, <code>heatmap</code>, <code>tree</code>, <code>treemap</code>, <code>pack</code>, <code>sunburst</code><br><code>DATA</code> (STRING) · <code>{"apples":3,"pears":5,"plums":2}</code><br><code>OPTIONS</code> (STRING) · <code>{"title":"Fruit","labels":true,"width":320,"height":200}</code></p><p>グラフのSVGブロックに、大きさ・タイトル・色・ラベル・曲線・積み上げ・数値書式などを指定するJSONオブジェクトを加えます。</p></article>
+<article id="block-svgDataUri" class="block-reference-entry">
+<h3>SVG [SVG] の画像URI</h3><p><code>svgDataUri</code> · REPORTER</p>
+<p><code>SVG</code> (STRING) · <code>&lt;svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"&gt;&lt;rect width="1" height="1"/&gt;&lt;/svg&gt;</code></p><p>SVG文字列をbase64のdata: URIに変換します。URLから画像を読み込むブロックや拡張機能に渡せます。空の入力では空文字列を返します。</p></article>
+<article id="block-sparkline" class="block-reference-entry">
+<h3>[VALUES] のスパークライン</h3><p><code>sparkline</code> · REPORTER</p>
+<p><code>VALUES</code> (STRING) · <code>[3,-1,4,1,5,9,2,6]</code></p><p>各数値を8段階のUnicode文字で表します。0または最小の負の値から最大値までを目盛りとします。</p></article>
+<article id="block-jsonOutline" class="block-reference-entry">
+<h3>JSON [DATA] のアウトライン</h3><p><code>jsonOutline</code> · REPORTER</p>
+<p><code>DATA</code> (STRING) · <code>{"name":"Ada","langs":["en","fr"]}</code></p><p>任意のJSON値を、キー・添字・値ごとに1行の字下げしたテキストの木で返します。</p></article>
+<article id="block-arrayStatistic" class="block-reference-entry">
+<h3>配列 [VALUES] の [STAT]</h3><p><code>arrayStatistic</code> · REPORTER</p>
+<p><code>STAT</code> (STRING) · <code>mean</code> · メニュー: <code>count</code>, <code>sum</code>, <code>min</code>, <code>max</code>, <code>mean</code>, <code>median</code>, <code>variance</code>, <code>deviation</code>, <code>q1</code>, <code>q3</code>, <code>range</code><br><code>VALUES</code> (STRING) · <code>[2,6,4,8]</code></p><p>JSON配列の数値の要約統計量を返します。分散と標準偏差はn − 1で割ります。不正な入力では空文字列を返します。</p></article>
 </section></main></body></html>
