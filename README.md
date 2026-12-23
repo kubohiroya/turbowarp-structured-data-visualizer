@@ -83,7 +83,7 @@ The original `bars for array` and `SVG bars for array` blocks keep their exact o
 
 ## Development
 
-Use Node.js 24 or later and pnpm 11.28.8. Run `pnpm install --frozen-lockfile`, then `pnpm check`. Load `dist/structured-data-visualizer.js` as a custom extension. The versioned package identifier for this build is `@kubohiroya/turbowarp-structured-data-visualizer@0.5.1`. The release workflow uses npm trusted publishing for matching tags and the explicitly named release commit. No experiment libraries ship in the extension.
+Use Node.js 24 or later and pnpm 11.28.8. Run `pnpm install --frozen-lockfile`, then `pnpm check`. Load `dist/structured-data-visualizer.js` as a custom extension. The versioned package identifier for this build is `@kubohiroya/turbowarp-structured-data-visualizer@0.6.0`. The release workflow uses npm trusted publishing for matching tags and the explicitly named release commit. No experiment libraries ship in the extension.
 
 The chart library lives in `src/viz/`. The extension bundle and `lib-module/` include d3 modules (ISC; d3-scale-chromatic also carries the Apache-2.0 ColorBrewer notice). Each build appends their license texts, and `pnpm check:dist` fails if a bundled package is missing from `scripts/third-party-notices.ts`.
 
