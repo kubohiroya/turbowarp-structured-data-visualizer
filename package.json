@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-structured-data-visualizer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Display a JSON array as a compact SVG bar chart in TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",
