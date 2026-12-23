@@ -102,6 +102,13 @@ try {
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
   assert.deepEqual(await page.evaluate(()=>(window as unknown as {chosen:string[]}).chosen),['moko','stage','pura']);
+  // The two fields share the row at the width of a split tab; the name suggestions take no room.
+  await page.setViewportSize({width:440,height:700});
+  const [field,name,row]=await Promise.all(['#target','#name','.selection'].map(id=>page.locator(id).boundingBox()));
+  assert.ok(field!.x+field!.width<=name!.x);
+  assert.ok(Math.abs(field!.width-name!.width)<1);
+  assert.ok(Math.abs(name!.x+name!.width-row!.x-row!.width)<1);
+  assert.equal(await page.locator('#names').isVisible(),false);
   await page.locator('#target').click();
   await page.locator('#name').click();
   assert.equal(await options.count(),0);

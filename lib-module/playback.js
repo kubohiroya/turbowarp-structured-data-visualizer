@@ -104,8 +104,8 @@ button:disabled,input:disabled,select:disabled{opacity:.52;cursor:default}
 header button{background:transparent;border:none;padding:3px 7px}
 #record{background:#006955;color:white;border-color:transparent;padding:7px 13px}
 #record[data-on]{background:#b23334}
-.selection{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}.selection>*{display:grid;gap:3px;align-content:start;min-width:0;font-weight:600;font-size:12px}.selection :is(#target,input){width:100%;min-height:35px;font-size:14px;font-weight:400}
-.picker{position:relative}#target{display:flex;align-items:center;gap:7px;padding:4px 8px;text-align:start}
+.selection{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}.selection>:not(datalist){display:grid;grid-template-columns:minmax(0,1fr);gap:3px;align-content:start;min-width:0;font-weight:600;font-size:12px}.selection :is(#target,input){width:100%;min-height:35px;font-size:14px;font-weight:400}
+.picker{position:relative;min-width:0}#target{display:flex;align-items:center;gap:7px;padding:4px 8px;text-align:start}
 #target::after{content:'';flex:none;width:7px;height:7px;margin:-4px 3px 0 auto;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .icon{flex:none;width:24px;height:24px}.icon img{display:block;width:24px;height:24px;object-fit:contain;background:white;border-radius:4px;box-shadow:0 0 0 1px #c3d0dd}
 .caption{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
